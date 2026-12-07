@@ -472,12 +472,29 @@ hold on;
 swarmchart(groups,dF_F0_cooling,36,myColor,'filled','XJitterWidth',0.4)
 set(gca,'YLim',yLim)
 % Save the figure and the heating/cooling/constant values (one per animal,
-% tab-separated .txt) in the data folder. The file names are built from the
-% names of the folders 4 and 3 levels above the ramp files. The suffix _2
-% marks the second ramp.
+% tab-separated .txt) next to the ramp files. The suffix _2 marks the second
+% ramp.
+%
+% Name for the saved files, e.g. the genotype and base temperature. A dialog
+% asks for it, filled in with the names of the folders 3 and 2 levels above
+% the ramp files (if the path is that deep). Press OK to keep it or type
+% another name; Cancel also keeps it. The paper figure below uses the same
+% name.
 parts = split(PathName, filesep);
-dF_F0_file = fullfile(PathName,strjoin(['dF_F0',parts(end-4),parts(end-3)],'_'));
-figure_file_fig = fullfile(PathName,strjoin(['dF_F0',parts(end-4),parts(end-3),'summary_min_ramp_2'],'_'));
+if numel(parts) >= 5
+    default_name = strjoin([parts(end-4),parts(end-3)],'_');
+else
+    default_name = 'condition';
+end
+answer = inputdlg('Name for the saved files (e.g. genotype_temperature):', ...
+    'Output name',[1 60],{default_name});
+if isempty(answer) || isempty(strtrim(answer{1}))
+    output_name = default_name;
+else
+    output_name = strtrim(answer{1});
+end
+dF_F0_file = fullfile(PathName,['dF_F0_',output_name]);
+figure_file_fig = fullfile(PathName,['dF_F0_',output_name,'_summary_min_ramp_2']);
 if save_fig == 1
     saveas(gcf, figure_file_fig);
     writematrix(dF_F0_heating',[dF_F0_file,'_heating_2.txt'],'Delimiter','\t');
@@ -487,7 +504,8 @@ if save_fig == 1
 end
 
 %% Plot figures for paper
-% Uses TTable, FileNames, myColor, yLim and parts from the two sections above.
+% Uses TTable, FileNames, myColor, yLim and output_name from the two sections
+% above.
 % Plots every ramp (thin lines), the mean +- SEM (shaded) and the stage
 % temperature of the last file (red), and saves the figure.
 % Note: this section shortens the 30 s plateaus in TTable itself, so run
@@ -578,7 +596,7 @@ shadedErrorBarColor(seconds(Tsync.Time),Avg,Err,myColor);
 
 hold off;
 
-figure_file_fig = fullfile(PathName,strjoin(['ramp',parts(end-4),parts(end-3),'paper.fig'],'_'));
+figure_file_fig = fullfile(PathName,['ramp_',output_name,'_paper.fig']);
 if save_fig == 1
     saveas(gcf, figure_file_fig);
 end

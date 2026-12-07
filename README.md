@@ -139,12 +139,14 @@ MATLAB path first.
    - plateau: ΔF/F₀ at the start minus at the end of the plateau,
    - cooling: maximum minus minimum ΔF/F₀ over 40–60 s
 
-   (the cooling window is 50–70 s for ramps with a plateau longer than 25 s). Box plots
-   are saved as a `.fig`, the values as `dF_F0_..._heating/cooling/constant`
-   `.txt` files.
+   (the cooling window is 50–70 s for ramps with a plateau longer than 25 s).
+   A dialog asks for a name for the outputs (for example `TrpA1-C_18C`). The box
+   plots are saved as `dF_F0_<name>_summary_min_ramp_2.fig` and the values as
+   `dF_F0_<name>_heating_2.txt`, `_cooling_2.txt` and `_constant_2.txt` (`_2`
+   = second ramp), next to the ramp files.
 7. **Plot figures for paper**: individual traces and mean ± SEM for the paper
-   figure. Plateaus of 30 s are shortened to 20 s by dropping every third
-   sample, so all ramps share one time axis.
+   figure, saved as `ramp_<name>_paper.fig`. Plateaus of 30 s are shortened to
+   20 s by dropping every third sample, so all ramps share one time axis.
 
 ## Citation
 
