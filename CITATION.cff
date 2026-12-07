@@ -8,7 +8,11 @@ authors:
 repository-code: "https://github.com/StasLaz/LarvaAnalysis"
 preferred-citation:
   type: article
-  title: "A circuit merging peripheral and core temperature input sets Drosophila larva thermal preference"
+  title: "Gain Control of Peripheral Input by Core Brain Thermosensors Drives Drosophila Thermoregulation"
+  journal: "bioRxiv"
+  year: 2026
+  doi: "10.64898/2026.11.03.764052"
+  url: "https://www.biorxiv.org/content/10.64898/2026.11.03.764052v1"
   authors:
     - family-names: Lazopulo
       given-names: Stanislav

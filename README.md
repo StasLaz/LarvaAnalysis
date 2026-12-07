@@ -2,9 +2,9 @@
 
 MATLAB code for the calcium-imaging analysis in:
 
-> **A circuit merging peripheral and core temperature input sets *Drosophila* larva thermal preference**
+> **Gain Control of Peripheral Input by Core Brain Thermosensors Drives *Drosophila* Thermoregulation**
 > Stanislav Lazopulo, Marta Zlatic, Albert Cardona, Paul Garrity, Aravinthan D.T. Samuel.
-> TODO: journal / preprint, year, DOI.
+> *bioRxiv* (2026). doi: [10.64898/2026.11.03.764052](https://doi.org/10.64898/2026.11.03.764052)
 
 The pipeline takes volumetric two-channel (red / green GCaMP) recordings stored in
 `.h5` files, follows individual neurons through time, and extracts their raw
@@ -101,7 +101,15 @@ used instead (`CalculateIntensity` in the app).
 
 ## Citation
 
-If you use this code, please cite the paper above. TODO: Zenodo DOI for this code release.
+If you use this code, please cite:
+
+> Lazopulo S, Zlatic M, Cardona A, Garrity P, Samuel ADT. Gain Control of Peripheral
+> Input by Core Brain Thermosensors Drives *Drosophila* Thermoregulation. *bioRxiv*
+> (2026). https://doi.org/10.64898/2026.11.03.764052
+
+GitHub's "Cite this repository" button (from `CITATION.cff`) gives the same reference.
+
+TODO: Zenodo DOI for this code release.
 
 ## License
 
