@@ -33,15 +33,11 @@ save_fig=0; % IF save=1 -> save figures
 
 % Input arguments
 [FileName, PathName] = uigetfile('*.*' ,'Choose first file with experiment',data_folder,'MultiSelect','off');
-Genotype = FileName(1:10);
-Type_of_stimulus = FileName(12:26);
 
 
-Date                = '20220331';
 Stimulus_period     = 240;                           %   in number of frames
 Movie_duration      = 4801;                         %   in number of frames
 Frame_rate          = 4;                            %   in Hz
-SlidingWindow       = 12;                            %   in number of frames 
 % LOAD additional files
 curr_dir          =     pwd;
 
@@ -191,7 +187,6 @@ for i=1:size(eset.expt,2)
     time = [1/300:60/300:120];
     plot(time,[(temp_one-min(temp_one))/(max(temp_one)-min(temp_one));(temp_one-min(temp_one))/(max(temp_one)-min(temp_one))]);
 
-    real_temperature = [temp_one;temp_one];
     xlabel('Time(s)')
     ylabel('Temperature')
     axis([0 Stimulus_period/Frame_rate*2 0 1])
@@ -205,9 +200,6 @@ for i=1:length(eset.expt)
 end
 %% Collect turning behavior
 % Compute probability rates
-total_larvae_running        =   zeros(1,Stimulus_period);
-total_larvae_turning        =   zeros(1,Stimulus_period);
-total_larvae_pausing        =   zeros(1,Stimulus_period);
 binned=[];
 binned_avg=[];
 
@@ -310,8 +302,6 @@ assert(numCols == 240, 'Each row must contain 240 elements.');
 % Initialize result vectors
 maxDiff_heatInterval = NaN(numRows, 1);
 maxDiff_coolInterval = NaN(numRows, 1);
-TotalDiff_heatInterval = NaN(numRows, 1);
-decrease = 0;
 % Loop over each row (trial)
 for r = 1:numRows
 
@@ -337,13 +327,6 @@ for r = 1:numRows
 
         % min_first = minVal-firstVal;
     end
-    % Total maximum (if it's at the beginning, use middle value)
-    [maxTotalVal, maxTotalIdx] = max(heatInt);
-    if maxTotalIdx == 1
-        maxTotalVal = max(heatInt(71:90));
-        decrease = decrease+1;
-    end
-    TotalDiff_heatInterval(r) = maxTotalVal-minHeatVal(r);
 
 
     
@@ -365,33 +348,6 @@ for r = 1:numRows
         maxDiff_coolInterval(r) = minCoolVal(r) - firstCoolVal;
     end
 end
-X = sprintf('the turning rate was decreasing in %d cases',decrease);
-disp(X)
-% Plot change in turning from first minimum
-% ✅ Summary Statistics
-meanHeat = mean(maxDiff_heatInterval, 'omitnan');
-semHeat  = std(maxDiff_heatInterval, 'omitnan') / sqrt(sum(~isnan(maxDiff_heatInterval)));
-
-meanCool = mean(maxDiff_coolInterval, 'omitnan');
-semCool  = std(maxDiff_coolInterval, 'omitnan') / sqrt(sum(~isnan(maxDiff_coolInterval)));
-
-% ✅ Bar Plot with Error Bars
-f17=figure(17);
-set(gcf,'Position',[680,458,560,420])
-barData = [meanCool, meanHeat];
-semData = [semCool, semHeat];
-
-bar(barData);
-hold on;
-errorbar(1:2, barData, semData, 'k', 'LineStyle', 'none', 'LineWidth', 1.5);
-xticks([1 2]);
-xticklabels({'Cooling Interval','Heating Interval'});
-ylabel('Change in turning (fraction)');
-title('Change in turning rate during cooling and heating');
-set(gca,'YLim',[-1 1],'OuterPosition',[0 0 0.5 1])
-grid on;
-
-
 % ✅ Box Plot with Error Bars and Data Points
 f20=figure(20);
 set(gcf,'Position',[680,458,560,420])
@@ -413,36 +369,9 @@ grid on;
 yline(0, 'k', 'LineWidth', 2)  % 'k' for black color
 
 
-% Plot chanage in turning from total minimum
-% ✅ Summary Statistics
-meanTotHeat = mean(TotalDiff_heatInterval, 'omitnan');
-semTotHeat  = std(TotalDiff_heatInterval, 'omitnan') / sqrt(sum(~isnan(maxDiff_heatInterval)));
-
-meanCool = mean(maxDiff_coolInterval, 'omitnan');
-semCool  = std(maxDiff_coolInterval, 'omitnan') / sqrt(sum(~isnan(maxDiff_coolInterval)));
-
-% ✅ Bar Plot with Error Bars
-f16=figure(16);
-set(gcf,'Position',[680,458,560,420])
-barData = [meanCool, meanTotHeat];
-semData = [semCool, semTotHeat];
-
-bar(barData);
-hold on;
-errorbar(1:2, barData, semData, 'k', 'LineStyle', 'none', 'LineWidth', 1.5);
-xticks([1 2]);
-xticklabels({'Cooling Interval','Heating Interval'});
-ylabel('Max Difference');
-title('Max Difference per Interval Across Rows');
-set(gca,'YLim',[-1 1],'OuterPosition',[0 0 0.5 1])
-grid on;
-
-
 if save_fig==1
-    savefig(f16,[fig_dir,'\total_change_in_turning_',parentFolder,'_',lastFolder]);
-    savefig(f17,[fig_dir,'\change_in_turning_',parentFolder,'_',lastFolder]);
     savefig(f20,[fig_dir,'\boxplot_change_in_turning_',parentFolder,'_',lastFolder]);
-    clear eset f16 f17 f18 f19 f20
+    clear eset f19 f20
     save([fig_dir,'\workspace.mat']);
     save([fig_dir,'\maxDiff_heatInterval_',parentFolder,'_',lastFolder,'.txt'],'maxDiff_heatInterval','-ascii');
     save([fig_dir,'\maxDiff_coolInterval_',parentFolder,'_',lastFolder,'.txt'],'maxDiff_coolInterval','-ascii');

@@ -184,8 +184,7 @@ by section:
      difference between the first value, the minimum and the highest value after
      the minimum; otherwise it is the minimum minus the first value.
 
-   Saves box plots (one point per track) and bar plots (mean ± SEM) as `.fig`
-   files, and the values as `maxDiff_heatInterval_<...>.txt` and
+   Saves a box plot (one point per track) as a `.fig` file, and the values as `maxDiff_heatInterval_<...>.txt` and
    `maxDiff_coolInterval_<...>.txt`.
 
 
