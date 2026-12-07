@@ -5,8 +5,27 @@
 % image_stacks{4} - red channel warped to match green
 clear
 close all
+%% Settings: paths
+% All file locations used by this script are set here. Edit them to match
+% your computer, and run this section first: later sections use these
+% variables.
+%
+% code_folder        - folder with this script, Calcium_Stan_Single_Neuron.mlapp
+%                      and stack2movie.m (the signal_extraction folder of the
+%                      repository). The script changes into it so that MATLAB
+%                      finds the app.
+% data_folder        - folder with the .h5 recordings. The file dialogs open
+%                      here; output .csv and .fig files are saved next to the
+%                      selected recording.
+% calibration_folder - folder with background_100Hz.mat (green-channel
+%                      background) and warp.mat (red-to-green registration).
+%                      Both files are in the signal_extraction folder of the
+%                      repository.
+code_folder = 'E:\OneDrive - Harvard University\Programming\Calcium-Imaging-Guangwei';
+data_folder = 'E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk';
+calibration_folder = 'E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk';
 %% Read flie and display info and temperature
-cd('E:\OneDrive - Harvard University\Programming\Calcium-Imaging-Guangwei')
+cd(code_folder)
 
 % If warp = 1, correct geometrically red to match green
 warp_image = 1;
@@ -14,10 +33,12 @@ warp_image = 1;
 % z_start=1;
 
 %%
-[FileName, PathName] = uigetfile('*.*' , 'Select h5 file','E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk','MultiSelect','off');
+[FileName, PathName] = uigetfile('*.*' , 'Select h5 file',data_folder,'MultiSelect','off');
 filename = fullfile(PathName, FileName);
 % info=h5info(filename);
 %% Plot temperature from hdf5 file
+% The temperature sensors occasionally glitch and report ~0 degC for a single
+% time point. Set those readings to NaN so they do not affect the analysis.
 temperature1=h5read(char(filename),'/temperature1_real');
 temperature1(temperature1<10)=NaN;
 temperature2=h5read(char(filename),'/temperature2_real');
@@ -114,7 +135,7 @@ total_intensity=permute(sum(image_stacks{2},[1 2]),[3 2 1]);
 image_stacks{3} = image_stacks{2}-image_stacks{2}(:,:,I);
 %% Remove background (MAIN)
 % Using premade background 
-background=importdata('E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk\background_100Hz.mat');
+background=importdata(fullfile(calibration_folder,'background_100Hz.mat'));
 x=sum(background(1:frames_depth,234:254),"all");
 x2=sum(image_stacks{2}(1:frames_depth,234:254,1),"all");
 background = background*(x2/x);
@@ -125,7 +146,7 @@ image_stacks{3} = image_stacks{2}-background;
 % image_stacks{3} - green channel-background
 % image_stacks{4} - red channel warped to match green
 if warp_image==1
-    tform=importdata('E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk\warp.mat');
+    tform=importdata(fullfile(calibration_folder,'warp.mat'));
     image_stacks{4} = imwarp(image_stacks{1},tform,"OutputView",imref2d(size(max_intensity_stack_frame)));
 
     Calcium_Stan_Single_Neuron(filename,{image_stacks{4},image_stacks{3}},[],details,1,frames_num,1:frames_num,1);
@@ -188,7 +209,7 @@ writetable(T,[PathName,name,'_data.csv']);
 
 
 %% Load csv file
-[FileName, PathName] = uigetfile('*.*' , 'Select csv file','E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk','MultiSelect','off');
+[FileName, PathName] = uigetfile('*.*' , 'Select csv file',data_folder,'MultiSelect','off');
 filename = fullfile(PathName, FileName);
 T = readtable(filename);
 %%
@@ -261,7 +282,7 @@ end
 
 
 %%
-[FileName, PathName] = uigetfile('*.*' , 'Select csv file','E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk','MultiSelect','off');
+[FileName, PathName] = uigetfile('*.*' , 'Select csv file',data_folder,'MultiSelect','off');
 filename = fullfile(PathName, FileName);
 T = readtable(filename);
 [FileName, PathName] = uigetfile('*.*' , 'Select csv file',PathName,'MultiSelect','off');

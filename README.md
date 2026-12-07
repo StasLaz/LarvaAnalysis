@@ -41,8 +41,8 @@ added in a later folder.
 - Curve Fitting Toolbox (`fit` with `'exp2'`, used for the bleaching fit)
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
 
-Two calibration files in `signal_extraction/` are also needed. Their paths are set
-inside `calcium_imaging_Stan.m`:
+Two calibration files in `signal_extraction/` are also needed. Their folder is set
+by `calibration_folder` at the top of `calcium_imaging_Stan.m`:
 
 | File | Contents |
 |------|----------|
@@ -68,9 +68,10 @@ TODO: where the raw data is deposited (e.g., Zenodo/DANDI DOI).
 `calcium_imaging_Stan.m` is meant to be run **section by section** (Ctrl+Enter
 in the MATLAB editor), not as a whole script.
 
-1. Add `signal_extraction/` to the MATLAB path. In the script, set the paths
-   (the `cd` on line 9, the data folder in `uigetfile`, and the `importdata` calls for
-   `background_100Hz.mat` and `warp.mat`) to your local copies.
+1. **Settings: paths**: at the top of the script, set `code_folder` (this
+   `signal_extraction/` folder), `data_folder` (your `.h5` recordings) and
+   `calibration_folder` (where `background_100Hz.mat` and `warp.mat` are; also
+   `signal_extraction/`). Run this section first.
 2. **Read file**: select an `.h5` recording; the temperature trace is plotted.
 3. **Convert h5 into max intensity stack**: z-slices `z_start:z_end` (default
    1–20) are collapsed into a maximum-intensity projection for each channel and time point.
