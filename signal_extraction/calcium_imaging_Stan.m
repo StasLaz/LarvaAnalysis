@@ -21,9 +21,9 @@ close all
 %                      background) and warp.mat (red-to-green registration).
 %                      Both files are in the signal_extraction folder of the
 %                      repository.
-code_folder = 'E:\OneDrive - Harvard University\Programming\Calcium-Imaging-Guangwei';
-data_folder = 'E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk';
-calibration_folder = 'E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk';
+code_folder = 'C:\path\to\LarvaAnalysis\signal_extraction';
+data_folder = 'C:\path\to\h5_recordings';
+calibration_folder = 'C:\path\to\LarvaAnalysis\signal_extraction';
 %% Read flie and display info and temperature
 cd(code_folder)
 
@@ -38,11 +38,12 @@ filename = fullfile(PathName, FileName);
 % info=h5info(filename);
 %% Plot temperature from hdf5 file
 % The temperature sensors occasionally glitch and report ~0 degC for a single
-% time point. Set those readings to NaN so they do not affect the analysis.
+% time point. Set readings below 8 degC to NaN so they do not affect the
+% analysis.
 temperature1=h5read(char(filename),'/temperature1_real');
-temperature1(temperature1<10)=NaN;
+temperature1(temperature1<8)=NaN;
 temperature2=h5read(char(filename),'/temperature2_real');
-temperature2(temperature1<8)=NaN;
+temperature2(temperature2<8)=NaN;
 time=h5read(char(filename),'/time');
 time = time-time(1);
 figure(998)
