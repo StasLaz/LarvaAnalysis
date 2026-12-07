@@ -1,6 +1,6 @@
 # LarvaAnalysis
 
-MATLAB code for the calcium-imaging analysis in:
+MATLAB code for the calcium-imaging and behavior analysis in:
 
 > **Gain Control of Peripheral Input by Core Brain Thermosensors Drives *Drosophila* Thermoregulation**
 > Stanislav Lazopulo, Marta Zlatic, Albert Cardona, Paul Garrity, Aravinthan D.T. Samuel.
@@ -9,7 +9,8 @@ MATLAB code for the calcium-imaging analysis in:
 The pipeline takes volumetric two-channel (red / green GCaMP) recordings stored in
 `.h5` files, follows individual neurons through time, and extracts their raw
 fluorescence signals, together with the stimulus temperature recorded during
-imaging.
+imaging. The signals are then corrected for bleaching, converted to ΔF/F₀ and
+summarized per temperature ramp.
 
 Recordings were made on a spinning-disk confocal (40×/1.4 NA) while the stage
 temperature was controlled by a Peltier device. Each volume is 20 z-steps over
@@ -20,29 +21,39 @@ Confocal microscopy and calcium imaging* in the paper.
 
 ```
 signal_extraction/
-    calcium_imaging_Stan.m             Main script: loads an .h5 recording, builds
+    calcium_imaging.m                  Main script: loads an .h5 recording, builds
                                        max-intensity projections, subtracts background,
                                        and launches the tracking app
-    Calcium_Stan_Single_Neuron.mlapp   App Designer GUI: neuron tracking, proofreading
+    Calcium_Single_Neuron.mlapp        App Designer GUI: neuron tracking, proofreading
                                        and per-neuron signal extraction
     stack2movie.m                      Writes an image stack to a video (used by the
                                        app's "Make Stable Movie" menu)
     background_100Hz.mat               Green-channel background image for 100 Hz imaging
     warp.mat                           Red-to-green channel registration transform
+signal_processing/
+    calcium_analysis.m                 Selects neurons, runs the bleaching correction,
+                                       cuts single ramps, computes ΔF/F₀ and makes
+                                       the summary and paper figures
+    bleaching_correction_from_files.m  Bleaching correction (called by the script above)
+    shadedErrorBar.m                   Line plot with a shaded error band (mean ± SEM)
+    shadedErrorBarColor.m              Same, with the band in the line's color
+behavior/
+    analyze_turns.m                    Turning of larvae during temperature oscillations,
+                                       from MAGAT Analyzer tracks
 ```
-
-The signal-processing step (bleaching correction, normalization, figures) will be
-added in a later folder.
 
 ## Requirements
 
 - MATLAB (developed with R2025b)
 - Image Processing Toolbox (`imwarp`, `imshowpair`, `drawcircle`, `imreconstruct`, `bwpropfilt`, ...)
-- Curve Fitting Toolbox (`fit` with `'exp2'`, used for the bleaching fit)
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
 
-Two calibration files in `signal_extraction/` are also needed. Their paths are set
-inside `calcium_imaging_Stan.m`:
+`shadedErrorBar.m` and `shadedErrorBarColor.m` are modified versions of
+[shadedErrorBar](https://www.mathworks.com/matlabcentral/fileexchange/26311-raacampbell-shadederrorbar)
+by Rob Campbell (MATLAB File Exchange), included for convenience.
+
+Two calibration files in `signal_extraction/` are also needed. Their folder is set
+by `calibration_folder` at the top of `calcium_imaging.m`:
 
 | File | Contents |
 |------|----------|
@@ -63,14 +74,15 @@ Each recording is one HDF5 file containing:
 
 TODO: where the raw data is deposited (e.g., Zenodo/DANDI DOI).
 
-## Usage
+## Usage: signal extraction
 
-`calcium_imaging_Stan.m` is meant to be run **section by section** (Ctrl+Enter
+`calcium_imaging.m` is meant to be run **section by section** (Ctrl+Enter
 in the MATLAB editor), not as a whole script.
 
-1. Add `signal_extraction/` to the MATLAB path. In the script, set the paths
-   (the `cd` on line 9, the data folder in `uigetfile`, and the `importdata` calls for
-   `background_100Hz.mat` and `warp.mat`) to your local copies.
+1. **Settings: paths**: at the top of the script, set `code_folder` (this
+   `signal_extraction/` folder), `data_folder` (your `.h5` recordings) and
+   `calibration_folder` (where `background_100Hz.mat` and `warp.mat` are; also
+   `signal_extraction/`). Run this section first.
 2. **Read file**: select an `.h5` recording; the temperature trace is plotted.
 3. **Convert h5 into max intensity stack**: z-slices `z_start:z_end` (default
    1–20) are collapsed into a maximum-intensity projection for each channel and time point.
@@ -89,9 +101,10 @@ in the MATLAB editor), not as a whole script.
      inside the ROI for every frame.
    - **Save Signal**: append that trace to the `signals` matrix. Use
      **Reference Signal** instead for a non-responding reference neuron.
-7. **Build table / Save plot**: writes `<recording>_data.csv` with columns
+7. **Build table / Save plots and data**: writes `<recording>_data.csv` with columns
    `time`, `temperature1`, `temperature2`, `Reference` and `signals_1…n`, and
-   saves the figures.
+   saves the figures (`_Total`, `_Ratio`, `_temperature` and `_neurons` `.fig`
+   files) next to the recording.
 
 ### How the per-neuron signal is computed
 
@@ -99,7 +112,83 @@ For every frame, the signal is the mean of the brightest 10 % of pixels inside
 the circular ROI. For ROIs with fewer than 100 pixels, the brightest 50 % are
 used instead (`CalculateIntensity` in the app).
 
-## Citation
+## Usage: signal processing and figures
+
+`signal_processing/calcium_analysis.m` works on the `<recording>_data.csv`
+files and is also run section by section. Add `signal_processing/` to the
+MATLAB path first.
+
+1. **Settings: paths**: set `data_folder` to the folder with the `.csv` files.
+2. **Choose signals**: for each selected file, pick the neurons to keep. Writes
+   `selected_<file>` with columns time, temperature, the selected signals and
+   the reference.
+3. **Run bleaching correction** (`bleaching_correction_from_files`): select the
+   `selected_` files and enter the bleaching time constant τ for the base
+   temperature (336 s at 18 °C, 240 s at 22 °C, 217 s at 24 °C, 195 s at 26 °C,
+   168 s at 28 °C). The signal is multiplied by exp(t/τ). The τ values come from
+   double-exponential fits to the fluorescence of non-responding neurons at
+   each base temperature. Writes
+   `<file>_corrected_<mode>_tau<τ>.csv` (columns time, temperature, raw signal,
+   corrected signal, normalized signal) to a `per_file_corrected` folder.
+4. **Cut ramps**: for each corrected file, click the start and end of one
+   temperature ramp. The data from 15 s before to 15 s after is saved with the
+   prefix set by `ramp` (e.g. `ramp2b_`).
+5. **Plot figures**: select the ramp files. The corrected signal is converted to
+   ΔF/F₀ with F₀ the 5th percentile of each trace, and all traces are plotted
+   with their mean ± SEM.
+6. **Split into temp_increase, const_temp, temp_decrease**: plots the heating,
+   plateau and cooling parts of each ramp and computes per animal:
+   - heating: mean ΔF/F₀ over 25–30 s minus mean over 10–15 s,
+   - plateau: ΔF/F₀ at the start minus at the end of the plateau,
+   - cooling: maximum minus minimum ΔF/F₀ over 40–60 s
+
+   These windows assume the protocol in the paper: 1 °C ramps at 0.1 °C/s with
+   a 20 s plateau, cut with 15 s before and after the ramp. A dialog asks for a name for the outputs (for example `TrpA1-C_18C`). The box
+   plots are saved as `dF_F0_<name>_summary_min_ramp_2.fig` and the values as
+   `dF_F0_<name>_heating_2.txt`, `_cooling_2.txt` and `_constant_2.txt` (`_2`
+   = second ramp), next to the ramp files.
+7. **Plot figures for paper**: individual traces and mean ± SEM for the paper
+   figure, saved as `ramp_<name>_paper.fig`.
+
+## Usage: behavior
+
+`behavior/analyze_turns.m` analyzes larval turning in response to temperature
+oscillations. It needs the MAGAT Analyzer package (Gershow et al., *Nature
+Methods* 2012), which segments each track into runs and reorientations, and
+`shadedErrorBar.m` from `signal_processing/` on the MATLAB path. Set
+`magat_folder` and `data_folder` at the top of the script, then run it section
+by section:
+
+1. **Load all experiments**: choose a file in the experiment folder; all
+   experiments in that folder are loaded. Results are saved to a
+   `Results_GPT_new` subfolder.
+2. **Find turning for each track**: tracks longer than 1200 frames (5 min at
+   4 Hz) are kept. Each frame of a track is labeled as running, pausing
+   (reorientation without head swings) or turning (reorientation with at least
+   one head swing). Segments with dropped frames are skipped.
+3. **Read and plot temperature**: select the temperature log for each
+   experiment (5 Hz); it is averaged over the 60 s stimulus period and aligned
+   to its minimum.
+4. **Collect turning behavior**: each track is cut into 60 s stimulus cycles
+   (skipping the first, up to 8 cycles; tracks with fewer than 3 cycles are
+   dropped) and the fraction of time spent turning is averaged over cycles.
+5. **Fraction of larvae turning**: mean ± SEM over larvae through one cycle,
+   with the temperature.
+6. **Change in turning during heating and cooling (MAIN)**: for each track, one
+   60 s cycle starts at the temperature minimum, so frames 1–120 are heating and
+   121–240 cooling.
+   - Heating: if turning peaks after the first 7.5 s, the change is the peak
+     minus the lowest value before it; otherwise turning only decreases, and the
+     change is the minimum minus the first value.
+   - Cooling: if the minimum is not in the last 2.5 s, the change is the largest
+     difference between the first value, the minimum and the highest value after
+     the minimum; otherwise it is the minimum minus the first value.
+
+   Saves box plots (one point per track) and bar plots (mean ± SEM) as `.fig`
+   files, and the values as `maxDiff_heatInterval_<...>.txt` and
+   `maxDiff_coolInterval_<...>.txt`.
+
+
 
 If you use this code, please cite:
 
