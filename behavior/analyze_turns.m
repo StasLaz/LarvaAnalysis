@@ -1,3 +1,15 @@
+%% Settings: paths
+% Edit these to match your computer and run this section first.
+%
+% magat_folder - folder with the MAGAT Analyzer code. The script changes into
+%                it and adds its utility functions to the path.
+% data_folder  - folder with the behavior experiments. The file dialog opens
+%                here.
+% shadedErrorBar.m (in the signal_processing folder of this repository) must
+% also be on the MATLAB path.
+magat_folder = 'C:\path\to\MAGATAnalyzer';
+data_folder = 'C:\path\to\behavior_experiments';
+%% Check how many tracks are long
 % Check how many tracks are long. 1min=240time points
 min_length = 1200;
 k=0;
@@ -12,8 +24,7 @@ end
 
 
 %% Analyze response to temperature oscillation
-% cd('\\labnas100\stan\MAGATAnalyzer\Matlab-Track-Analysis_Updated')
-cd('E:\OneDrive - Harvard University\TRPA1_PROJECT\Matlab_Soft\MAGAT_Analyzer_Stan')
+cd(magat_folder)
 setupDirectories('utility functions')
 
 save_fig=0; % IF save=1 -> save figures
@@ -21,7 +32,7 @@ save_fig=0; % IF save=1 -> save figures
 
 
 % Input arguments
-[FileName, PathName] = uigetfile('*.*' ,'Choose first file with experiment','E:\OneDrive - Harvard University\TRPA1_PROJECT\Behavior\Fast_temp_rig','MultiSelect','off');
+[FileName, PathName] = uigetfile('*.*' ,'Choose first file with experiment',data_folder,'MultiSelect','off');
 Genotype = FileName(1:10);
 Type_of_stimulus = FileName(12:26);
 
@@ -163,7 +174,6 @@ disp(Y)
 for i=1:size(eset.expt,2)
     disp(output_dir);
     temp_dir = fileparts(output_dir);
-    % [T_FileName, T_PathName] = uigetfile('*.*' , 'Select temperature file','\\LABNAS100\Stan\Fast_temp_rig','MultiSelect','off');
     [T_FileName, T_PathName] = uigetfile('*.*' , ['Select temperature file for ',eset.expt(i).fname],temp_dir,'MultiSelect','off');
     temperature_filename = fullfile(T_PathName, T_FileName);
     temperature=importdata(char(temperature_filename));

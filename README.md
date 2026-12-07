@@ -1,6 +1,6 @@
 # LarvaAnalysis
 
-MATLAB code for the calcium-imaging analysis in:
+MATLAB code for the calcium-imaging and behavior analysis in:
 
 > **Gain Control of Peripheral Input by Core Brain Thermosensors Drives *Drosophila* Thermoregulation**
 > Stanislav Lazopulo, Marta Zlatic, Albert Cardona, Paul Garrity, Aravinthan D.T. Samuel.
@@ -37,6 +37,9 @@ signal_processing/
     bleaching_correction_from_files.m  Bleaching correction (called by the script above)
     shadedErrorBar.m                   Line plot with a shaded error band (mean ± SEM)
     shadedErrorBarColor.m              Same, with the band in the line's color
+behavior/
+    analyze_turns.m                    Turning of larvae during temperature oscillations,
+                                       from MAGAT Analyzer tracks
 ```
 
 ## Requirements
@@ -147,7 +150,34 @@ MATLAB path first.
 7. **Plot figures for paper**: individual traces and mean ± SEM for the paper
    figure, saved as `ramp_<name>_paper.fig`.
 
-## Citation
+## Usage: behavior
+
+`behavior/analyze_turns.m` analyzes larval turning in response to temperature
+oscillations. It needs the MAGAT Analyzer package (Gershow et al., *Nature
+Methods* 2012), which segments each track into runs and reorientations, and
+`shadedErrorBar.m` from `signal_processing/` on the MATLAB path. Set
+`magat_folder` and `data_folder` at the top of the script, then run it section
+by section:
+
+1. **Load all experiments**: choose a file in the experiment folder; all
+   experiments in that folder are loaded. Results are saved to a
+   `Results_GPT_new` subfolder.
+2. **Find turning for each track**: tracks longer than 1200 frames (5 min at
+   4 Hz) are kept. Each frame of a track is labeled as running, pausing
+   (reorientation without head swings) or turning (reorientation with at least
+   one head swing). Segments with dropped frames are skipped.
+3. **Read and plot temperature**: select the temperature log for each
+   experiment (5 Hz); it is averaged over the 60 s stimulus period and aligned
+   to its minimum.
+4. **Collect turning behavior**: each track is cut into 60 s stimulus cycles
+   (skipping the first, up to 8 cycles; tracks with fewer than 3 cycles are
+   dropped) and the fraction of time spent turning is averaged over cycles.
+5. **Fraction of larvae turning**: mean ± SEM over larvae through one cycle,
+   with the temperature.
+6. The remaining sections compute changes in turning during heating and
+   cooling with different definitions and save box plots and `.txt` values.
+
+
 
 If you use this code, please cite:
 
