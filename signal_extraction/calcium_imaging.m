@@ -10,7 +10,7 @@ close all
 % your computer, and run this section first: later sections use these
 % variables.
 %
-% code_folder        - folder with this script, Calcium_Stan_Single_Neuron.mlapp
+% code_folder        - folder with this script, Calcium_Single_Neuron.mlapp
 %                      and stack2movie.m (the signal_extraction folder of the
 %                      repository). The script changes into it so that MATLAB
 %                      finds the app.
@@ -150,23 +150,21 @@ if warp_image==1
     tform=importdata(fullfile(calibration_folder,'warp.mat'));
     image_stacks{4} = imwarp(image_stacks{1},tform,"OutputView",imref2d(size(max_intensity_stack_frame)));
 
-    Calcium_Stan_Single_Neuron(filename,{image_stacks{4},image_stacks{3}},[],details,1,frames_num,1:frames_num,1);
+    Calcium_Single_Neuron(filename,{image_stacks{4},image_stacks{3}},[],details,1,frames_num,1:frames_num,1);
 else
-    Calcium_Stan_Single_Neuron(filename,{image_stacks{2},image_stacks{3}},[],details,1,frames_num,1:frames_num,1);
+    Calcium_Single_Neuron(filename,{image_stacks{2},image_stacks{3}},[],details,1,frames_num,1:frames_num,1);
 end
 %%
 T=table(time,temperature1,temperature2,Reference,signals);
 
-%% Secondary Save plot
+%% Save plots and data
+% Saves the figures and the signal table next to the .h5 recording
 [~,name,~]=fileparts(FileName);
-% name = [name,'_cell_bodies']; 
-saveas(figure(1000),[PathName,name,'_Total_secondary'],'fig');
-saveas(figure(1001),[PathName,name,'_Ratio_secondary'],'fig');
-saveas(figure(1002),[PathName,name,'_temperature_secondary'],'fig');
-
-% saveas(figure(1003),[PathName,name,'_std'],'fig');
-saveas(figure(1010),[PathName,name,'_neurons_secondary'],'fig');
-writetable(T,[PathName,name,'_data_secondary.csv']);
+saveas(figure(1000),[PathName,name,'_Total'],'fig');
+saveas(figure(1001),[PathName,name,'_Ratio'],'fig');
+saveas(figure(1002),[PathName,name,'_temperature'],'fig');
+saveas(figure(1010),[PathName,name,'_neurons'],'fig');
+writetable(T,[PathName,name,'_data.csv']);
 %% Using reference signal (non-responding neurons)
 figure;
 plot(T.Reference)
@@ -186,29 +184,6 @@ F_norm = T.signals(:,n) ./y';
 
 plot(time,(F_norm-F_norm(1))/F_norm(1)-(n-1)*0.5);
 end
-%% Save plot
-[~,name,~]=fileparts(FileName);
-saveas(figure(1000),[PathName,name,'_Total'],'fig');
-saveas(figure(1001),[PathName,name,'_Ratio'],'fig');
-saveas(figure(1002),[PathName,name,'_temperature'],'fig');
-% figure(1003);
-% hold on
-% color = [0 0.4470 0.7410;0.8500 0.3250 0.0980;0.9290 0.6940 0.1250;0.4940 0.1840 0.5560;0.4660 0.6740 0.1880;0.3010 0.7450 0.9330;0.6350 0.0780 0.1840];
-% color = varycolor(10);
-% for n=1:size(signals,2)
-%     circle = drawcircle;
-%     rectangle('Curvature',[1,1],'Position',[circle.Center(1)-circle.Radius, circle.Center(2)-circle.Radius,2*circle.Radius, 2*circle.Radius],'EdgeColor',color(n,:));
-%     delete(circle)
-% end
-saveas(figure(1010),[PathName,name,'_neurons'],'fig');
-saveas(figure(1003),[PathName,name,'_std'],'fig');
-writetable(T,[PathName,name,'_data.csv']);
-
-
-
-
-
-
 %% Load csv file
 [FileName, PathName] = uigetfile('*.*' , 'Select csv file',data_folder,'MultiSelect','off');
 filename = fullfile(PathName, FileName);

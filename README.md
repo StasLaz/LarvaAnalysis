@@ -20,10 +20,10 @@ Confocal microscopy and calcium imaging* in the paper.
 
 ```
 signal_extraction/
-    calcium_imaging_Stan.m             Main script: loads an .h5 recording, builds
+    calcium_imaging.m                  Main script: loads an .h5 recording, builds
                                        max-intensity projections, subtracts background,
                                        and launches the tracking app
-    Calcium_Stan_Single_Neuron.mlapp   App Designer GUI: neuron tracking, proofreading
+    Calcium_Single_Neuron.mlapp        App Designer GUI: neuron tracking, proofreading
                                        and per-neuron signal extraction
     stack2movie.m                      Writes an image stack to a video (used by the
                                        app's "Make Stable Movie" menu)
@@ -42,7 +42,7 @@ added in a later folder.
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
 
 Two calibration files in `signal_extraction/` are also needed. Their folder is set
-by `calibration_folder` at the top of `calcium_imaging_Stan.m`:
+by `calibration_folder` at the top of `calcium_imaging.m`:
 
 | File | Contents |
 |------|----------|
@@ -65,7 +65,7 @@ TODO: where the raw data is deposited (e.g., Zenodo/DANDI DOI).
 
 ## Usage
 
-`calcium_imaging_Stan.m` is meant to be run **section by section** (Ctrl+Enter
+`calcium_imaging.m` is meant to be run **section by section** (Ctrl+Enter
 in the MATLAB editor), not as a whole script.
 
 1. **Settings: paths**: at the top of the script, set `code_folder` (this
@@ -90,9 +90,10 @@ in the MATLAB editor), not as a whole script.
      inside the ROI for every frame.
    - **Save Signal**: append that trace to the `signals` matrix. Use
      **Reference Signal** instead for a non-responding reference neuron.
-7. **Build table / Save plot**: writes `<recording>_data.csv` with columns
+7. **Build table / Save plots and data**: writes `<recording>_data.csv` with columns
    `time`, `temperature1`, `temperature2`, `Reference` and `signals_1…n`, and
-   saves the figures.
+   saves the figures (`_Total`, `_Ratio`, `_temperature` and `_neurons` `.fig`
+   files) next to the recording.
 
 ### How the per-neuron signal is computed
 
