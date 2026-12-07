@@ -9,7 +9,8 @@ MATLAB code for the calcium-imaging analysis in:
 The pipeline takes volumetric two-channel (red / green GCaMP) recordings stored in
 `.h5` files, follows individual neurons through time, and extracts their raw
 fluorescence signals, together with the stimulus temperature recorded during
-imaging.
+imaging. The signals are then corrected for bleaching, converted to ΔF/F₀ and
+summarized per temperature ramp.
 
 Recordings were made on a spinning-disk confocal (40×/1.4 NA) while the stage
 temperature was controlled by a Peltier device. Each volume is 20 z-steps over
@@ -29,16 +30,20 @@ signal_extraction/
                                        app's "Make Stable Movie" menu)
     background_100Hz.mat               Green-channel background image for 100 Hz imaging
     warp.mat                           Red-to-green channel registration transform
+signal_processing/
+    Calcium_analysis_Paper.m           Selects neurons, runs the bleaching correction,
+                                       cuts single ramps, computes ΔF/F₀ and makes
+                                       the summary and paper figures
+    bleaching_correction_from_files.m  Bleaching correction (called by the script above)
 ```
-
-The signal-processing step (bleaching correction, normalization, figures) will be
-added in a later folder.
 
 ## Requirements
 
 - MATLAB (developed with R2025b)
 - Image Processing Toolbox (`imwarp`, `imshowpair`, `drawcircle`, `imreconstruct`, `bwpropfilt`, ...)
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
+- `shadedErrorBar` and `shadedErrorBarColor` (mean ± SEM plots in
+  `Calcium_analysis_Paper.m`). TODO: not yet in the repository.
 
 Two calibration files in `signal_extraction/` are also needed. Their folder is set
 by `calibration_folder` at the top of `calcium_imaging.m`:
@@ -62,7 +67,7 @@ Each recording is one HDF5 file containing:
 
 TODO: where the raw data is deposited (e.g., Zenodo/DANDI DOI).
 
-## Usage
+## Usage: signal extraction
 
 `calcium_imaging.m` is meant to be run **section by section** (Ctrl+Enter
 in the MATLAB editor), not as a whole script.
@@ -99,6 +104,41 @@ in the MATLAB editor), not as a whole script.
 For every frame, the signal is the mean of the brightest 10 % of pixels inside
 the circular ROI. For ROIs with fewer than 100 pixels, the brightest 50 % are
 used instead (`CalculateIntensity` in the app).
+
+## Usage: signal processing and figures
+
+`signal_processing/Calcium_analysis_Paper.m` works on the `<recording>_data.csv`
+files and is also run section by section. Add `signal_processing/` to the
+MATLAB path first.
+
+1. **Settings: paths**: set `data_folder` to the folder with the `.csv` files.
+2. **Choose signals**: for each selected file, pick the neurons to keep. Writes
+   `selected_<file>` with columns time, temperature, the selected signals and
+   the reference.
+3. **Run bleaching correction** (`bleaching_correction_from_files`): select the
+   `selected_` files and enter the bleaching time constant τ for the base
+   temperature (336 s at 18 °C, 240 s at 22 °C, 217 s at 24 °C, 195 s at 26 °C,
+   168 s at 28 °C). The signal is multiplied by exp(t/τ). Writes
+   `<file>_corrected_<mode>_tau<τ>.csv` (columns time, temperature, raw signal,
+   corrected signal, normalized signal) to a `per_file_corrected` folder.
+4. **Cut ramps**: for each corrected file, click the start and end of one
+   temperature ramp. The data from 15 s before to 15 s after is saved with the
+   prefix set by `ramp` (e.g. `ramp2b_`).
+5. **Plot figures**: select the ramp files. The corrected signal is converted to
+   ΔF/F₀ with F₀ the 5th percentile of each trace, and all traces are plotted
+   with their mean ± SEM.
+6. **Split into temp_increase, const_temp, temp_decrease**: plots the heating,
+   plateau and cooling parts of each ramp and computes per animal:
+   - heating: mean ΔF/F₀ over 25–30 s minus mean over 10–15 s,
+   - plateau: ΔF/F₀ at the start minus at the end of the plateau,
+   - cooling: maximum minus minimum ΔF/F₀ over 40–60 s
+
+   (window times are shifted by 10 s for ramps with a 30 s plateau). Box plots
+   are saved as a `.fig`, the values as `dF_F0_..._heating/cooling/constant`
+   `.txt` files.
+7. **Plot figures for paper**: individual traces and mean ± SEM for the paper
+   figure. Plateaus of 30 s are shortened to 20 s by dropping every third
+   sample, so all ramps share one time axis.
 
 ## Citation
 

@@ -3,6 +3,14 @@ clear
 % myColor = [106/255, 86/255, 164/255]; % TrpA1-C;Trpa1ins color of the plot 
 % myColor = [217/255, 83/255, 25/255]; % TrpA1-A color of the plot
  myColor = [1/255, 1/255, 1/255]; % Black
+%% Settings: paths
+% data_folder - folder with the <recording>_data.csv files written by
+%               signal_extraction/calcium_imaging.m. The file dialogs in this
+%               script open here. Edit it to match your computer and run this
+%               section first. The signal_processing folder of the repository
+%               must be on the MATLAB path (it holds
+%               bleaching_correction_from_files.m).
+data_folder = 'C:\path\to\h5_recordings';
 %% Script to choose the signal and make files with that signal only
 % 
 
@@ -10,12 +18,10 @@ clear
 % clear;
 % close all;
 
-% Change path to the folder with the code
-% cd('E:\OneDrive - Harvard University\TRPA1_PROJECT\Matlab_Soft')
 
 
 % Prompt the user to select an Excel file
-[FileNames, PathName] = uigetfile('*.xls*;*.xlsx*;*.csv*' , 'Select data files','E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk','MultiSelect','on');
+[FileNames, PathName] = uigetfile('*.xls*;*.xlsx*;*.csv*' , 'Select data files',data_folder,'MultiSelect','on');
 
 % Change path to the folder with the data
  cd(PathName)
@@ -103,7 +109,7 @@ ramp='ramp2b_';    % default is 'ramp1_'
 
 
 % Prompt the user to select an Excel file
-[FileNames, PathName] = uigetfile('*.xls*;*.xlsx*;*.csv*' , 'Select data files','E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk','MultiSelect','on');
+[FileNames, PathName] = uigetfile('*.xls*;*.xlsx*;*.csv*' , 'Select data files',data_folder,'MultiSelect','on');
 
 % Check if the user canceled the file selection
 if isequal(FileNames, 0)
@@ -181,17 +187,15 @@ disp('Processing complete.');
 %% Plot figures
 % Clear workspace
 warning('off')
-clear;
+clearvars -except data_folder
 % close all;
 % what signal to use (default is 3, corrected is 4 and normalized is 5)
 choose_signal = 4;
 
 
-% Change path to the folder with the code
-% cd('E:\OneDrive - Harvard University\TRPA1_PROJECT\Matlab_Soft')
 
 % Prompt the user to select multiple output Excel files
-[FileNames, PathName] = uigetfile('*.xls;*.xlsx;*.csv' , 'Select data file','E:\OneDrive - Harvard University\TRPA1_PROJECT\Imaging\Temperature_spin_disk','MultiSelect','on');
+[FileNames, PathName] = uigetfile('*.xls;*.xlsx;*.csv' , 'Select data file',data_folder,'MultiSelect','on');
 
 % Check if the user canceled the file selection
 if isequal(FileNames, 0)
