@@ -3,14 +3,24 @@ function bleaching_correction_from_files()
 % Interactively select multiple Excel/CSV files that each contain
 %   time, temperature, signal  (columns; any header names).
 % For each file:
-%   - drop rows with time==0 or NaN
+%   - drop rows with time==0 (the first frame) or NaN
 %   - corrected = signal .* exp(time / tau)
+%     tau is the bleaching time constant for the base temperature of the
+%     recording, taken from double-exponential fits to the fluorescence of
+%     non-responding neurons (336 s at 18C, 240 s at 22C, 217 s at 24C,
+%     195 s at 26C, 168 s at 28C)
 %   - normalized:
 %       'first'  : corrected / corrected(1)
-%       'min'    : (corrected - min(10%corrected)) / min(10%corrected) Uses
-%       lowest 10% instead of completely minimum
+%       'min'    : corrected / min(corrected)
 %       'dFFmin' : (corrected - min(corrected)) / min(corrected)
-%   - write <originalname>_corrected_<mode>_tau<tau>.csv
+%       'dFFref' : (corrected - reference) / reference, with the reference
+%                  neuron in column 4
+%   - write <originalname>_corrected_<mode>_tau<tau>.csv to a
+%     per_file_corrected folder inside the chosen output folder, with columns
+%     time_s, temperature_C, signal_raw, signal_corrected and the normalized
+%     signal
+% The analysis in calcium_analysis.m uses signal_corrected (column 4) and
+% computes dF/F0 itself, so the normalization mode does not affect it.
 
     % ---------- choose files ----------
     [fn, fp] = uigetfile({'*.xlsx;*.xls;*.csv','Data files (*.xlsx,*.xls,*.csv)'}, ...
@@ -138,7 +148,9 @@ function [itime, itemp, isig] = find_columns(T)
 
     itime = find(contains(vlow, "time"), 1, 'first');
     itemp = find(contains(vlow, "temp"), 1, 'first'); % matches temperature, temp_C, etc.
-    % common signal keywords
+    % common signal keywords. Note: "f" matches any header that contains the
+    % letter f (e.g. Reference), so the signal column must come before the
+    % reference column, as it does in the selected_ files.
     isig  = find(contains(vlow, ["signal","fluor","f","intensity","selectedsignals"]), 1, 'first');
 
     % Fallback: assume 1st= time, 2nd= temperature, 3rd= signal (if sizes permit)

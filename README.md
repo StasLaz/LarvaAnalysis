@@ -31,10 +31,12 @@ signal_extraction/
     background_100Hz.mat               Green-channel background image for 100 Hz imaging
     warp.mat                           Red-to-green channel registration transform
 signal_processing/
-    Calcium_analysis_Paper.m           Selects neurons, runs the bleaching correction,
+    calcium_analysis.m                 Selects neurons, runs the bleaching correction,
                                        cuts single ramps, computes ΔF/F₀ and makes
                                        the summary and paper figures
     bleaching_correction_from_files.m  Bleaching correction (called by the script above)
+    shadedErrorBar.m                   Line plot with a shaded error band (mean ± SEM)
+    shadedErrorBarColor.m              Same, with the band in the line's color
 ```
 
 ## Requirements
@@ -42,8 +44,10 @@ signal_processing/
 - MATLAB (developed with R2025b)
 - Image Processing Toolbox (`imwarp`, `imshowpair`, `drawcircle`, `imreconstruct`, `bwpropfilt`, ...)
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
-- `shadedErrorBar` and `shadedErrorBarColor` (mean ± SEM plots in
-  `Calcium_analysis_Paper.m`). TODO: not yet in the repository.
+
+`shadedErrorBar.m` and `shadedErrorBarColor.m` are modified versions of
+[shadedErrorBar](https://www.mathworks.com/matlabcentral/fileexchange/26311-raacampbell-shadederrorbar)
+by Rob Campbell (MATLAB File Exchange), included for convenience.
 
 Two calibration files in `signal_extraction/` are also needed. Their folder is set
 by `calibration_folder` at the top of `calcium_imaging.m`:
@@ -107,7 +111,7 @@ used instead (`CalculateIntensity` in the app).
 
 ## Usage: signal processing and figures
 
-`signal_processing/Calcium_analysis_Paper.m` works on the `<recording>_data.csv`
+`signal_processing/calcium_analysis.m` works on the `<recording>_data.csv`
 files and is also run section by section. Add `signal_processing/` to the
 MATLAB path first.
 
@@ -118,7 +122,9 @@ MATLAB path first.
 3. **Run bleaching correction** (`bleaching_correction_from_files`): select the
    `selected_` files and enter the bleaching time constant τ for the base
    temperature (336 s at 18 °C, 240 s at 22 °C, 217 s at 24 °C, 195 s at 26 °C,
-   168 s at 28 °C). The signal is multiplied by exp(t/τ). Writes
+   168 s at 28 °C). The signal is multiplied by exp(t/τ). The τ values come from
+   double-exponential fits to the fluorescence of non-responding neurons at
+   each base temperature. Writes
    `<file>_corrected_<mode>_tau<τ>.csv` (columns time, temperature, raw signal,
    corrected signal, normalized signal) to a `per_file_corrected` folder.
 4. **Cut ramps**: for each corrected file, click the start and end of one
