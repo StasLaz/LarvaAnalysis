@@ -38,7 +38,6 @@ added in a later folder.
 
 - MATLAB (developed with R2025b)
 - Image Processing Toolbox (`imwarp`, `imshowpair`, `drawcircle`, `imreconstruct`, `bwpropfilt`, ...)
-- Curve Fitting Toolbox (`fit` with `'exp2'`, used for the bleaching fit)
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
 
 Two calibration files in `signal_extraction/` are also needed. Their folder is set
