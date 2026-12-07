@@ -174,8 +174,19 @@ by section:
    dropped) and the fraction of time spent turning is averaged over cycles.
 5. **Fraction of larvae turning**: mean ± SEM over larvae through one cycle,
    with the temperature.
-6. The remaining sections compute changes in turning during heating and
-   cooling with different definitions and save box plots and `.txt` values.
+6. **Change in turning during heating and cooling (MAIN)**: for each track, one
+   60 s cycle starts at the temperature minimum, so frames 1–120 are heating and
+   121–240 cooling.
+   - Heating: if turning peaks after the first 7.5 s, the change is the peak
+     minus the lowest value before it; otherwise turning only decreases, and the
+     change is the minimum minus the first value.
+   - Cooling: if the minimum is not in the last 2.5 s, the change is the largest
+     difference between the first value, the minimum and the highest value after
+     the minimum; otherwise it is the minimum minus the first value.
+
+   Saves box plots (one point per track) and bar plots (mean ± SEM) as `.fig`
+   files, and the values as `maxDiff_heatInterval_<...>.txt` and
+   `maxDiff_coolInterval_<...>.txt`.
 
 
 
