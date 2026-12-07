@@ -340,8 +340,10 @@ hold off;
 % per animal for each part (box plots, bottom row):
 %   heating  - mean dF/F0 over 25-30 s minus mean over 10-15 s
 %   plateau  - dF/F0 at the start minus at the end of the plateau
-%   cooling  - maximum minus minimum dF/F0 during cooling
+%   cooling  - maximum minus minimum dF/F0 over 40-60 s
 % The plateau is where the temperature is within 0.2 degC of its maximum.
+% The time windows assume the protocol used in the paper: 1 degC ramps at
+% 0.1 degC/s with a 20 s plateau, cut with 15 s before and after the ramp.
 
 % myColor = [106/255, 86/255, 164/255]; % TrpA1-C;Trpa1ins color of the plot 
 % myColor = [217/255, 83/255, 25/255]; % TrpA1-A color of the plot
@@ -363,14 +365,8 @@ for fileIdx = 1:length(FileNames)
 
     plato = find(TTable{fileIdx}.temperature>max(TTable{fileIdx}.temperature)-0.2);
     
-    % Plateaus shorter than 25 s are the 20 s protocol; longer ones are 30 s
-    if seconds(TTable{fileIdx}.Time(plato(end))-TTable{fileIdx}.Time(plato(1)))<25
-        timepoints = [10,30,40,60];     %timepoints of the ramp for plotting dF during heating, constant and cooling
-        timepointsAvg = [15,25,45,55];  %timepoints to average the dF over time intervals
-    else
-        timepoints = [10,30,50,70];     %timepoints of the ramp for plotting dF during heating, constant and cooling
-        timepointsAvg = [15,25,55,65];  %timepoints to average the dF over time intervals
-    end
+    timepoints = [10,30,40,60];     %timepoints of the ramp for plotting dF during heating, constant and cooling
+    timepointsAvg = [15,25,45,55];  %timepoints to average the dF over time intervals
 
     for i=1:length(timepoints)
         [~, TimeIdx(i)] = min(abs(seconds(TTable{fileIdx}.Time) - timepoints(i)));
@@ -413,9 +409,6 @@ for fileIdx = 1:length(FileNames)
     set(gca,'YLim',yLim)
     hold on;
 
-    %use separate conditions for 20 and 30 second ramps
-    
-    
     subplot(3, 3, 3);
     plot(seconds(TTable{fileIdx}.Time(TimeIdx(3):TimeIdx(4))),TTable{fileIdx}.temperature(TimeIdx(3):TimeIdx(4)), 'DisplayName', FileNames{fileIdx});
     xlabel('Time');
@@ -508,18 +501,10 @@ end
 % above.
 % Plots every ramp (thin lines), the mean +- SEM (shaded) and the stage
 % temperature of the last file (red), and saves the figure.
-% Note: this section shortens the 30 s plateaus in TTable itself, so run
-% "Plot figures" again before running this section a second time.
 % Clear workspace
 warning('off')
 % close all;
 save_fig = 1;
-
-% make adjustment for 30 second ramps by excluding every third element in
-% the plato part
-
-
-
 
 % Initialize a figure for plotting
 figure;
@@ -529,33 +514,7 @@ hold on;
 % Loop through each selected file
 for fileIdx = 1:length(FileNames)
     
-    % adjust length of plato to be the same 20 seconds for 30 sec
-    % experiments: drop every third sample of the plateau and remove the
-    % rows left over at the end
-
-    plato = find(TTable{fileIdx}.temperature>max(TTable{fileIdx}.temperature)-0.2);
-
-    if seconds(TTable{fileIdx}.Time(plato(end))-TTable{fileIdx}.Time(plato(1)))>25
-        startIdx = plato(1);
-        endIdx = plato(end);
-        idx = true(1, length(TTable{fileIdx}.signal));
-        rangeIndices = startIdx:endIdx;
-        skipIndices = rangeIndices(mod(1:length(rangeIndices), 3) == 0);
-        idx(skipIndices) = false;
-
-        S = TTable{fileIdx}.signal(idx);
-        TTable{fileIdx}.signal(1:length(S)) = S;
-        T = TTable{fileIdx}.temperature(idx);
-        TTable{fileIdx}.temperature(1:length(T)) = T;
-        TTable{fileIdx}(length(T)+1:end,:) = [];
-
-
-    end
-    
     % Plot the fluorescent signals with the corresponding time
-    
-    %use separate conditions for 20 and 30 second ramps
-    
     subplot(2, 1, 2);
     h = plot(seconds(TTable{fileIdx}.Time),TTable{fileIdx}.signal, 'DisplayName', FileNames{fileIdx},'Color',myColor);
     h.Color(4) = 0.5;
