@@ -180,9 +180,8 @@ by section:
    - Heating: if turning peaks after the first 7.5 s, the change is the peak
      minus the lowest value before it; otherwise turning only decreases, and the
      change is the minimum minus the first value.
-   - Cooling: if the minimum is not in the last 2.5 s, the change is the largest
-     difference between the first value, the minimum and the highest value after
-     the minimum; otherwise it is the minimum minus the first value.
+   - Cooling: measured the same way as heating, so the change is the first
+     increase in turning even if turning decreases again later.
 
    Saves a box plot (one point per track) as a `.fig` file, and the values as `maxDiff_heatInterval_<...>.txt` and
    `maxDiff_coolInterval_<...>.txt`.

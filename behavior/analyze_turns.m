@@ -332,19 +332,23 @@ for r = 1:numRows
     
 
     % --- Cooling Interval (121:240) ---
+    % Same measure as heating: if turning peaks after the first 7.5 s (30
+    % frames), the change is the peak minus the lowest value before it, i.e.
+    % the first increase, even if turning decreases again later. Otherwise
+    % turning only decreases, and the change is the minimum minus the first
+    % value.
     coolInt = rowData(121:240);
     firstCoolVal = coolInt(1);
     
-    % Find minimum
-    [minCoolVal(r), minCoolIdx(r)] = min(coolInt(2:end));
-    minCoolIdx(r) = minCoolIdx(r) + 1; %add 1 because of excluding first point
-    % 
-    if minCoolIdx(r) < length(coolInt)-10
-        [maxCoolVal(r), maxCoolIdx(r)] = max(coolInt(minCoolIdx(r)+1:end));
-        maxCoolIdx(r) = maxCoolIdx(r) + minCoolIdx(r);
-        values = [firstCoolVal, minCoolVal(r), maxCoolVal(r)];
-        maxDiff_coolInterval(r) = max(abs(values' - values),[],'all');
+    % Find maximum on the cooling interval
+    [maxCoolVal(r), maxCoolIdx(r)] = max(coolInt(2:end));
+    maxCoolIdx(r) = maxCoolIdx(r) + 1; %add 1 because of excluding first point
+    
+    if maxCoolIdx(r) > 30
+        [minCoolVal(r), minCoolIdx(r)] = min(coolInt(2:maxCoolIdx(r)));
+        maxDiff_coolInterval(r) = maxCoolVal(r)-minCoolVal(r);
     else
+        [minCoolVal(r), minCoolIdx(r)] = min(coolInt(2:end));
         maxDiff_coolInterval(r) = minCoolVal(r) - firstCoolVal;
     end
 end
