@@ -438,6 +438,8 @@ for r = 1:numRows
 
     change_turning_cooling(r) = turning_cooling(r) - turning_hot(r);
     change_turning_heating(r) = turning_heating(r) - turning_cold(r);
+    % state term: turning at the peak minus turning at the trough
+    state_term(r) = turning_hot(r) - turning_cold(r);
 
         
 end
@@ -469,10 +471,11 @@ savefig(f26,[fig_dir,'\boxplot_larvae_turning_average_points',parentFolder,'_',l
 
 clear eset f16 f17 f18 f20 f21 f22 f23 f26
 save([fig_dir,'\turning_heating_average_point_',parentFolder,'_',lastFolder,'.txt'],'turning_heating','-ascii');
-save([fig_dir,'\turning_hot_average_point_ALT_',parentFolder,'_',lastFolder,'.txt'],'turning_hot','-ascii');
+save([fig_dir,'\turning_peak_average_point_',parentFolder,'_',lastFolder,'.txt'],'turning_hot','-ascii');
 save([fig_dir,'\turning_cooling_average_point_',parentFolder,'_',lastFolder,'.txt'],'turning_cooling','-ascii');
-save([fig_dir,'\turning_cold_average_point_ALT_',parentFolder,'_',lastFolder,'.txt'],'turning_cold','-ascii');
+save([fig_dir,'\turning_trough_average_point_',parentFolder,'_',lastFolder,'.txt'],'turning_cold','-ascii');
 save([fig_dir,'\change_turning_cooling_average_point_',parentFolder,'_',lastFolder,'.txt'],'change_turning_cooling','-ascii');
 save([fig_dir,'\change_turning_heating_average_point_',parentFolder,'_',lastFolder,'.txt'],'change_turning_heating','-ascii');
+save([fig_dir,'\state_term_average_point_',parentFolder,'_',lastFolder,'.txt'],'state_term','-ascii');
 save([fig_dir,'\workspace.mat']);
 end

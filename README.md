@@ -188,9 +188,11 @@ by section:
 7. **Turning at specific time points**: for each track, the mean turning
    fraction in windows of ±11 frames (±2.75 s) around 17 s (warming), 34 s
    (peak), 48 s (cooling) and 4 s (trough) of the cycle. Change during heating =
-   warming − trough; change during cooling = cooling − peak. Saves a box plot
-   and the values as `turning_heating/cooling_average_point_<...>.txt` and
-   `change_turning_heating/cooling_average_point_<...>.txt`.
+   warming − trough; change during cooling = cooling − peak; state term =
+   peak − trough. Saves a box plot and the values as
+   `turning_heating/cooling/peak/trough_average_point_<...>.txt`,
+   `change_turning_heating/cooling_average_point_<...>.txt` and
+   `state_term_average_point_<...>.txt`.
 
 
 
