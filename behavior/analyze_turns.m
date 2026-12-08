@@ -380,3 +380,85 @@ if save_fig==1
     save([fig_dir,'\maxDiff_heatInterval_',parentFolder,'_',lastFolder,'.txt'],'maxDiff_heatInterval','-ascii');
     save([fig_dir,'\maxDiff_coolInterval_',parentFolder,'_',lastFolder,'.txt'],'maxDiff_coolInterval','-ascii');
 end
+
+
+%% Use for turning at specific time points 
+
+% Specify the 6 seconds periods  to check the average values for
+
+
+heatInterval = 68; % 17 seconds 
+coolInterval = 192; % 48 seconds
+% hotInterval = 120; % 30 seconds
+hotInterval = 136; % 34 seconds
+% coldInterval = 240; % 60 seconds
+coldInterval = 16; % 4 seconds
+intervalDuration = 11; % +-3 seconds
+
+
+[numRows, numCols] = size(ratio_total_larvae_turning);
+[~, lastFolder] = fileparts(output_dir);
+[~, parentFolder] = fileparts(fileparts(output_dir));
+% Sanity check
+assert(numCols == 240, 'Each row must contain 240 elements.');
+
+% Initialize result vectors
+% maxDiff_heatInterval = NaN(numRows, 1);
+% maxDiff_coolInterval = NaN(numRows, 1);
+% TotalDiff_heatInterval = NaN(numRows, 1);
+
+% Loop over each row (trial)
+for r = 1:numRows
+    rowData = ratio_total_larvae_turning(r, :);
+    % % --- Heating Interval (1:120) ---
+    % heatInt = rowData(1:120);
+    % firstHeatVal = heatInt(1);
+    
+    % Find average during different times
+    turning_heating(r) = mean(rowData(heatInterval-intervalDuration:heatInterval+intervalDuration));
+    turning_cooling(r) = mean(rowData(coolInterval-intervalDuration:coolInterval+intervalDuration));
+    turning_hot(r) = mean(rowData(hotInterval-intervalDuration:hotInterval+intervalDuration));
+    % turning_cold(r) = mean([rowData(1:intervalDuration),rowData(coldInterval-intervalDuration:coldInterval)]);
+    turning_cold(r) = mean(rowData(coldInterval-intervalDuration:coldInterval+intervalDuration));
+    % find change during heating and during cooling
+
+    change_turning_cooling(r) = turning_cooling(r) - turning_hot(r);
+    change_turning_heating(r) = turning_heating(r) - turning_cold(r);
+
+        
+end
+
+
+
+% ✅ Box Plot with Error Bars and Data Points for specific time points 
+f26=figure(26);
+set(gcf,'Position',[680,458,560,420])
+boxchart([change_turning_cooling;change_turning_heating]')
+groups = ones(length(turning_cold),1);
+hold on;
+swarmchart(groups,change_turning_cooling,'filled','XJitterWidth',0.4)
+groups(:) = 2;
+swarmchart(groups,change_turning_heating,'filled','XJitterWidth',0.4)
+
+
+
+xticklabels({'Cooling','Heating'});
+ylabel('Larvae turning (fraction)');
+title('Average fraction of Larvae turning');
+set(gca,'YLim',[-1 1],'OuterPosition',[0 0 0.5 1])
+grid on;
+yline(0, 'k', 'LineWidth', 2)  % 'k' for black color
+% ✅ Box Plot with Error Bars and Data Points for change from min value
+
+if save_fig==1
+savefig(f26,[fig_dir,'\boxplot_larvae_turning_average_points',parentFolder,'_',lastFolder]);
+
+clear eset f16 f17 f18 f20 f21 f22 f23 f26
+save([fig_dir,'\turning_heating_average_point_',parentFolder,'_',lastFolder,'.txt'],'turning_heating','-ascii');
+% save([fig_dir,'\turning_hot_average_point_ALT_',parentFolder,'_',lastFolder,'.txt'],'turning_hot','-ascii');
+save([fig_dir,'\turning_cooling_average_point_',parentFolder,'_',lastFolder,'.txt'],'turning_cooling','-ascii');
+% save([fig_dir,'\turning_cold_average_point_ALT_',parentFolder,'_',lastFolder,'.txt'],'turning_cold','-ascii');
+save([fig_dir,'\change_turning_cooling_average_point_',parentFolder,'_',lastFolder,'.txt'],'change_turning_cooling','-ascii');
+save([fig_dir,'\change_turning_heating_average_point_',parentFolder,'_',lastFolder,'.txt'],'change_turning_heating','-ascii');
+save([fig_dir,'\workspace.mat']);
+end
