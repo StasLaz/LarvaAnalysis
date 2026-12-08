@@ -391,6 +391,14 @@ end
 %% Use for turning at specific time points 
 
 % Specify the 6 seconds periods  to check the average values for
+%
+% The time points are fixed and the same for all experiments (frames at
+% 4 Hz, t = 0 at the temperature minimum):
+% - warming (17 s) and cooling (48 s) were chosen near the peak of the
+%   turning response of Canton-S larvae in the T_mid = 31 degC experiment
+%   (warming) and the T_mid = 23 degC experiment (cooling)
+% - peak (34 s) and trough (4 s) are the temperature maximum (30 s) and
+%   minimum (0 s) plus 4 s for the latency of the behavioral response
 
 
 heatInterval = 68; % 17 seconds 
@@ -399,7 +407,7 @@ coolInterval = 192; % 48 seconds
 hotInterval = 136; % 34 seconds
 % coldInterval = 240; % 60 seconds
 coldInterval = 16; % 4 seconds
-intervalDuration = 11; % +-3 seconds
+intervalDuration = 11; % +-11 frames = +-2.75 seconds
 
 
 [numRows, numCols] = size(ratio_total_larvae_turning);
