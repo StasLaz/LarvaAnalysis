@@ -108,7 +108,11 @@ for i=1:length(eset.expt)
                        larvae_state{i,k}(startFrame+reorientation_inds)= 3;
                    else
 
-                       % larva is pausing
+                       % larva is pausing (reorientation without head
+                       % swings). Pauses are kept as a separate state here,
+                       % but are counted together with runs as "not
+                       % turning" in the analysis (see "Collect turning
+                       % behavior").
                        larvae_state{i,k}(startFrame+reorientation_inds)= 2;
                    end
                % if there are missing frames, delay next 
@@ -215,7 +219,9 @@ for  i=1:length(initial_indexes)
            %reshape larva states with cycles per column
            % binned{i,k} = reshape(larvae_state{i,k}(initial_indexes{i}(start):end-1-mod(length(larvae_state{i,k})-initial_indexes{i}(start),240)),240,[]);
            binned{i,k} = reshape(larvae_state{i,k}(initial_indexes{i}(start)+240:min(end-1-mod(length(larvae_state{i,k})-initial_indexes{i}(start),240),240*9-1+initial_indexes{i}(start))),240,[]);
-           % only keep turning states
+           % only keep turning states: running (1) and pausing (2) are
+           % combined with unlabeled frames (0) as "not turning", so each
+           % frame is classified as turning or running (methods MET-1)
            binned{i,k}(binned{i,k}<3)=0;
            % only keep binned with 3+ cycles
            
