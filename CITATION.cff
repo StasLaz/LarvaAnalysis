@@ -6,6 +6,7 @@ authors:
     given-names: Stanislav
     affiliation: "Harvard University"
 repository-code: "https://github.com/StasLaz/LarvaAnalysis"
+license: MIT
 preferred-citation:
   type: article
   title: "Gain Control of Peripheral Input by Core Brain Thermosensors Drives Drosophila Thermoregulation"
