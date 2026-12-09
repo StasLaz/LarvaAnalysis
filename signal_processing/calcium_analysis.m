@@ -35,9 +35,6 @@ data_folder = 'C:\path\to\h5_recordings';
 % columns time, temperature (sensor 1), the selected signals and the
 % reference neuron.
 
-% Clear workspace
-% clear;
-% close all;
 
 
 
@@ -187,14 +184,10 @@ for fileIdx = 1:length(FileNames)
     % Allow the user to select two time points
     disp('Please select two time points on the fluorescent signals plot.');
     [x, ~] = ginput(2);
-    % firstTimePoint = round(x(1));
-    % secondTimePoint = round(x(2));
 
     % Find the indices corresponding to the selected time points, extended by
     % `starting` seconds before and `cutoff` seconds after
-    % [~, firstIdx] = min(abs(time - firstTimePoint));
     [~, firstIdx] = min(abs(time - x(1) + starting));
-    % [~, secondIdx] = min(abs(time - secondTimePoint));
     [~, secondIdx] = min(abs(time - x(2) - cutoff));
 
     % Calculate the indices for the data to be saved
@@ -224,7 +217,6 @@ disp('Processing complete.');
 % Clear workspace
 warning('off')
 clearvars -except data_folder
-% close all;
 % what signal to use (default is 3, corrected is 4 and normalized is 5)
 choose_signal = 4;
 
@@ -259,7 +251,6 @@ for fileIdx = 1:length(FileNames)
     
     % Extract time, temperature, and selected signals
     time = data{:, 1}-data{1, 1};  % Assuming the first column is time
-    % time(time==0)=NaN;
     
     %Find the average timestep for data
     timestep = round(mean(diff(time)),2);
@@ -267,20 +258,15 @@ for fileIdx = 1:length(FileNames)
     
 
     temperature = data{:, 2};  % Assuming the second column is temperature
-    % temperature = fillmissing(temperature, 'previous');
 
     
     
-    % row = temperature(:, fileIdx);
-    % lastNonZeroIdx = find(temperature(:, fileIdx) ~= 0, 1, 'last');
-    % temperature(lastNonZeroIdx:end, fileIdx) = temperature(lastNonZeroIdx, fileIdx);
     
     signals = data{:, choose_signal};  % (default is 3, corrected is 4 and normalized is 5)
     % dF/F0 with F0 = 5th percentile of the trace (1/20 of the sorted values)
     As = sortrows(signals);
     Amin = As(floor(length(As)/20));
     signals_norm = (signals-Amin)/Amin;
-    % signals(signals==0)=NaN;
     
     % make the timetable (time starts at 0 for every ramp; the time step is
     % the mean frame interval of this file)
@@ -303,22 +289,16 @@ for fileIdx = 1:length(FileNames)
     title('Fluorescent Signals');
     hold on;
 end
-% for fileIdx = 1:length(FileNames)
-%     lastNonZeroIdx = find(temperature(:, fileIdx) ~= 0, 1, 'last');
-%     temperature(lastNonZeroIdx:end, fileIdx) = temperature(lastNonZeroIdx, fileIdx);
-% end
 % Adjust legends and show the plot
 subplot(2, 1, 1,'Position',[0.13,0.8,0.5,0.15]);
 set(gca,'XGrid','on','YGrid','on','XTick',15:10:300)
 
 hold off;
 
-% signals_norm(signals_norm<=0) = NaN;
 
 subplot(2, 1, 2,'Position',[0.13,0.11,0.5,0.65]);
 set(gca,'XGrid','on','XTick',15:10:300,'YLim',[-0.5 inf])
 yline(0, 'k', 'LineWidth', 1.5);
-% figure
 
 % Put all ramps on a common time axis, drop the time points that the last
 % file does not have, and plot the mean +- SEM over files (one file = one
@@ -329,7 +309,6 @@ iii=find(rowsWithMissing);
 Tsync(iii,:) =[];
 Avg = mean(Tsync{:,2:2:end},2,'omitnan');
 Err = std(Tsync{:,2:2:end},[],2,'omitnan')/sqrt(size(Tsync{:,2:2:end},2));
-% [~,a]=max(time(end,:),[],'All');
 shadedErrorBar(seconds(Tsync.Time),Avg,Err,'g',0,0)
 legend(FileNames,'Visible','on','Interpreter','none','Position',[0.63,0.8,0.36,0.13])
 hold off;
@@ -426,7 +405,6 @@ for fileIdx = 1:length(FileNames)
     hold on;
     
     % change in signal during heating
-    % dF_F0_heating(fileIdx) = max(TTable{fileIdx}.signal(linIdx(1):linIdx(2)))-min(TTable{fileIdx}.signal(linIdx(1):linIdx(2))); % uses maximum and minimum values during the heating interval
     dF_F0_heating(fileIdx) = mean(TTable{fileIdx}.signal(TimeAvgIdx(2):TimeIdx(2)))-mean(TTable{fileIdx}.signal(TimeIdx(1):TimeAvgIdx(1)));   % uses average over 5 seconds prior and after heating
 
 
@@ -447,7 +425,6 @@ b.BoxFaceColor = myColor;
 b.BoxFaceAlpha = 0.2;      % 20% transparent (1.0 - 0.2 = 0.8)
 b.WhiskerLineColor = myColor;
 b.MarkerColor = myColor;
-% boxchart(dF_F0_heating)
 hold on;
 swarmchart(groups,dF_F0_heating,36,myColor,'filled','XJitterWidth',0.4)
 set(gca,'YLim',yLim,'Position',[0.130359096804775,0.11,0.113046700296675,0.215735294117647],'FontSize',24,'XTickLabel',[],'YGrid','on');
@@ -501,9 +478,7 @@ end
 % above.
 % Plots every ramp (thin lines), the mean +- SEM (shaded) and the stage
 % temperature of the last file (red), and saves the figure.
-% Clear workspace
 warning('off')
-% close all;
 save_fig = 1;
 
 % Initialize a figure for plotting
@@ -518,8 +493,6 @@ for fileIdx = 1:length(FileNames)
     subplot(2, 1, 2);
     h = plot(seconds(TTable{fileIdx}.Time),TTable{fileIdx}.signal, 'DisplayName', FileNames{fileIdx},'Color',myColor);
     h.Color(4) = 0.5;
-    % xticklabels([]);
-    % yticklabels([]);
     yticklabels()
     
     hold on;
@@ -527,9 +500,6 @@ end
 
 subplot(2, 1, 1);
 plot(seconds(TTable{fileIdx}.Time),TTable{fileIdx}.temperature, 'DisplayName', FileNames{fileIdx},'Color','r','LineWidth',3);
-% xlabel('Time');
-% ylabel('Temperature');
-% title('Temperature');
 
 hold on;
 

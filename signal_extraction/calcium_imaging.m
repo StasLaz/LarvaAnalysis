@@ -45,14 +45,11 @@ cd(code_folder)
 
 % If warp = 1, correct geometrically red to match green
 warp_image = 1;
-% What z-slices to use
-% z_start=1;
 
 %%
 % Choose the .h5 recording to analyze
 [FileName, PathName] = uigetfile('*.*' , 'Select h5 file',data_folder,'MultiSelect','off');
 filename = fullfile(PathName, FileName);
-% info=h5info(filename);
 %% Plot temperature from hdf5 file
 % The temperature sensors occasionally glitch and report ~0 degC for a single
 % time point. Set readings below 8 degC to NaN so they do not affect the
@@ -68,13 +65,11 @@ time = time-time(1);
 % experiment description stored in the file
 figure(998)
 hold on
-% plot([time-time(1)],temperature);
 plot(temperature1)
 hold on
 plot(temperature2)
 set(gca,'FontSize',16)
 endout = regexp(filename,filesep,'split');
-% details = info.Attributes(6).Value;
 details = h5readatt(filename,'/','description');
 title(details, endout(end),'interpreter', 'none');
 xlabel('frame number')
@@ -88,14 +83,12 @@ channel=[1,2]; % 1 for red, 2 for green
 % Read one volume (frames are stored as /0/frame, /1/frame, ...; each is
 % z x height x width x channel) and show the max projection of the green
 % (left) and red (right) channels side by side, brightened 3x for display.
-% h5_frame=h5read(filename,['/' int2str(i) '/frame']);
 h5_frame=h5read(filename,'/1/frame');
 max_intensity_stack_frame(:,:,1) = max(h5_frame(z_start:z_end,:,:,channel(2)),[],1);
 max_intensity_stack_frame_RED(:,:,1) = max(h5_frame(z_start:z_end,:,:,channel(1)),[],1);
 figure(1010)
 
 hold on
-% imshow(max_intensity_stack_frame*3)
 imshowpair(max_intensity_stack_frame*3,max_intensity_stack_frame_RED*3, 'montage');
 %% Convert h5 into max intensity stack
 % Collapse each volume into a single plane by taking the maximum over
@@ -108,39 +101,20 @@ channels_num = double(h5readatt(filename,'/','C'));
 frames_width = double(h5readatt(filename,'/','W'));
 frames_hight = double(h5readatt(filename,'/','H'));
 frames_depth = z_end-z_start+1;
-%frames_depth = double(h5readatt(filename,'/','D'))-z_start+1;
 
 
 
-% Preallocate the stacks (height x width x time). The _X and _Y side
-% projections are not used below.
+% Preallocate the stacks (height x width x time).
 image_stacks=[];
-% max_intensity_stack = uint8(zeros([info.Groups(1).Datasets.Dataspace.Size([2 3]),length(info.Groups)]));
 max_intensity_stack = uint8(zeros([frames_hight,frames_width,frames_num]));
-% max_intensity_stack_X = uint8(zeros([info.Groups(1).Datasets.Dataspace.Size([1 2]),length(info.Groups)]));
-max_intensity_stack_X = uint8(zeros([frames_depth,frames_hight,frames_num]));
-% max_intensity_stack_Y = uint8(zeros([info.Groups(1).Datasets.Dataspace.Size([1 3]),length(info.Groups)]));
-max_intensity_stack_Y = uint8(zeros([frames_depth,frames_width,frames_num]));
 image_stacks{1,1}=max_intensity_stack;
 image_stacks{1,channels_num}=max_intensity_stack;
-% for i = 0:frames_num-1
-%     h5=h5read(filename,['/' int2str(i) '/frame']);
-%     for n=1:channels_num
-%         max_intensity_stack(:,:,i+1) = max(h5(z_start:z_end,:,:,n),[],1);
-%         max_intensity_stack_X(:,:,i+1,n) = max(h5(z_start:z_end,:,:,n),[],3);
-%         max_intensity_stack_Y(:,:,i+1,n) = max(h5(z_start:z_end,:,:,n),[],2);
-% %         image_stacks{n} = cat(3,image_stacks{n},max_intensity_stack(:,:,i+1));
-%         image_stacks{n}(:,:,i+1) = max_intensity_stack(:,:,i+1);
-%     end
-% end
 
 % Read the volumes in parallel (runs serially without the Parallel Computing
 % Toolbox). temp_1 = red, temp_2 = green max projection of each time point.
 parfor i = 1:frames_num
     h5=h5read(filename,['/' int2str(i-1) '/frame']);
 
-        % max_intensity_stack_X(:,:,i+1,n) = max(h5(z_start:z_end,:,:,n),[],3);
-        % max_intensity_stack_Y(:,:,i+1,n) = max(h5(z_start:z_end,:,:,n),[],2);
         temp_1(:,:,i) = max(h5(z_start:z_end,:,:,1),[],1);
         temp_2(:,:,i) = max(h5(z_start:z_end,:,:,2),[],1);
 end
@@ -155,9 +129,6 @@ toc;
 % paper uses the third, "Remove background (MAIN)".
 %% Remove background
 % Using minimum intensity for each pixel in stack
-% total_intensity=permute(sum(image_stacks{2},[1 2]),[3 2 1]);
-% [~,I]=min(total_intensity);
-% image_stacks{3} = image_stacks{2}-image_stacks{2}(:,:,I);
 min_frame = zeros(frames_hight,frames_width);
 for i=1:frames_hight
     for j=1:frames_width

@@ -9,17 +9,6 @@
 % also be on the MATLAB path.
 magat_folder = 'C:\path\to\MAGATAnalyzer';
 data_folder = 'C:\path\to\behavior_experiments';
-%% Check how many tracks are long
-% Check how many tracks are long. 1min=240time points
-min_length = 1200;
-k=0;
-for i=1:length(eset.expt)
-    for j=1:length(eset.expt(i).track)
-        if eset.expt(i).track(j).npts>min_length
-            k=k+1;
-        end
-    end
-end
 
 
 
@@ -65,19 +54,11 @@ total_delay = 0;
 
 cd(curr_dir);
 % Compute time traces of relevant behaviors
-% larvae_running      =   cell(length(eset.expt),1);              % Total amount of larvae running
-% larvae_turning      =   cell(length(eset.expt),1);              % Total amount of larvae turning
-% larvae_pausing      =   cell(length(eset.expt),1);              % Total amount of larvae pausing (stop with no change in direction)
-% larvae_state      =   cell(length(eset.expt),1);              % state of larvae 1 - running, 2 - pausing, 3 - turning
 
 % i - number of experiment, k - number of track, j - number of reorientation
 
 % loop through each experiment
 for i=1:length(eset.expt)
-   % larvae_running{i}        =   zeros(1,Movie_duration+5);
-   % larvae_turning{i}        =   zeros(1,Movie_duration+5);
-   % larvae_pausing{i}        =   zeros(1,Movie_duration+5);
-   % larvae_state{i}        =   zeros(1,Movie_duration+5);
    
    % loop through each track
    for k=1:length(eset.expt(i).track)
@@ -217,7 +198,6 @@ for  i=1:length(initial_indexes)
            % use the initial indexes of the experiment
            start = find(initial_indexes{i}>start,1);
            %reshape larva states with cycles per column
-           % binned{i,k} = reshape(larvae_state{i,k}(initial_indexes{i}(start):end-1-mod(length(larvae_state{i,k})-initial_indexes{i}(start),240)),240,[]);
            binned{i,k} = reshape(larvae_state{i,k}(initial_indexes{i}(start)+240:min(end-1-mod(length(larvae_state{i,k})-initial_indexes{i}(start),240),240*9-1+initial_indexes{i}(start))),240,[]);
            % only keep turning states: running (1) and pausing (2) are
            % combined with unlabeled frames (0) as "not turning", so each
@@ -249,7 +229,7 @@ nElem = max(cellfun(@numel, validCells));
 allSeries=[];
 for k = 1:numel(validCells)
     x = validCells{k}(:);
-    x(end+1:nElem) = NaN;   % pad with zeros
+    x(end+1:nElem) = NaN;   % pad with NaN
     allSeries(:,k)=x;
 end
 meanTrace = mean(allSeries, 2, 'omitnan');
@@ -324,14 +304,11 @@ for r = 1:numRows
     
     if maxHeatIdx(r) > 30
         [minHeatVal(r), minHeatIdx(r)] = min(heatInt(2:maxHeatIdx(r)));
-        % values = [firstVal, minVal, maxVal];        
-        % maxDiff_heatInterval(r) = max(abs(values' - values),[],'all');
         maxDiff_heatInterval(r) = maxHeatVal(r)-minHeatVal(r);
     else
         [minHeatVal(r), minHeatIdx(r)] = min(heatInt(2:end));
         maxDiff_heatInterval(r) = minHeatVal(r) - firstHeatVal;
 
-        % min_first = minVal-firstVal;
     end
 
 
@@ -370,7 +347,6 @@ groups(:) = 2;
 swarmchart(groups,maxDiff_heatInterval,'filled','XJitterWidth',0.4)
 
 
-% xticks([1 2]);
 xticklabels({'Cooling Interval','Heating Interval'});
 ylabel('Change in turning (fraction)');
 title('Change in turning rate during cooling and heating');
@@ -390,7 +366,7 @@ end
 
 %% Use for turning at specific time points 
 
-% Specify the 6 seconds periods  to check the average values for
+% Turning is averaged over 23-frame (5.75 s) windows around fixed points.
 %
 % The time points are fixed and the same for all experiments (frames at
 % 4 Hz, t = 0 at the temperature minimum):
@@ -403,9 +379,7 @@ end
 
 heatInterval = 68; % 17 seconds 
 coolInterval = 192; % 48 seconds
-% hotInterval = 120; % 30 seconds
 hotInterval = 136; % 34 seconds
-% coldInterval = 240; % 60 seconds
 coldInterval = 16; % 4 seconds
 intervalDuration = 11; % +-11 frames = +-2.75 seconds
 
@@ -416,23 +390,15 @@ intervalDuration = 11; % +-11 frames = +-2.75 seconds
 % Sanity check
 assert(numCols == 240, 'Each row must contain 240 elements.');
 
-% Initialize result vectors
-% maxDiff_heatInterval = NaN(numRows, 1);
-% maxDiff_coolInterval = NaN(numRows, 1);
-% TotalDiff_heatInterval = NaN(numRows, 1);
 
 % Loop over each row (trial)
 for r = 1:numRows
     rowData = ratio_total_larvae_turning(r, :);
-    % % --- Heating Interval (1:120) ---
-    % heatInt = rowData(1:120);
-    % firstHeatVal = heatInt(1);
     
     % Find average during different times
     turning_heating(r) = mean(rowData(heatInterval-intervalDuration:heatInterval+intervalDuration));
     turning_cooling(r) = mean(rowData(coolInterval-intervalDuration:coolInterval+intervalDuration));
     turning_hot(r) = mean(rowData(hotInterval-intervalDuration:hotInterval+intervalDuration));
-    % turning_cold(r) = mean([rowData(1:intervalDuration),rowData(coldInterval-intervalDuration:coldInterval)]);
     turning_cold(r) = mean(rowData(coldInterval-intervalDuration:coldInterval+intervalDuration));
     % find change during heating and during cooling
 
