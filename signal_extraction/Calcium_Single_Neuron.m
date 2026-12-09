@@ -214,12 +214,31 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
             app.handles.y_shift=0;
             % Get frame dimensions
             [height,width,sections]=size(app.handles.img_stack1);
-            % Size the window and the two image panels to the frame size
-            app.UIFigure.Position = [400 200 width*2+50 height+200];
-            app.UIAxes.Position = [20 50 width height];
-            app.UIAxes_2.Position = [width+30 50 width height];
-            app.Slider.Position = [20 50 width*2 3];
-            app.Spinner.Position = [20 height+100 50 50];
+            % Size the window and the two image panels to the frame size.
+            % Frames are shown at 1 screen pixel per image pixel, scaled
+            % down (never up) so that the window fits on the screen. The
+            % scaling only affects the display: clicks and positions are
+            % in image pixels.
+            screen = get(groot,'ScreenSize');           % [left bottom width height]
+            scale = min([1, (screen(3)-100)/(width*2+50), (screen(4)-200)/(height+200)]);
+            panel_w = floor(width*scale);
+            panel_h = floor(height*scale);
+            fig_w = max(panel_w*2+50, 577);             % 577 px: width of the top controls
+            fig_h = panel_h+200;
+            app.UIFigure.Position = [max(1,round((screen(3)-fig_w)/2)) max(1,round((screen(4)-fig_h)/2)) fig_w fig_h];
+            app.UIAxes.Position = [20 50 panel_w panel_h];
+            app.UIAxes_2.Position = [panel_w+30 50 panel_w panel_h];
+            app.Slider.Position = [20 50 panel_w*2 3];
+            app.Spinner.Position = [20 panel_h+100 50 50];
+            % Keep the buttons, lamp and instruction box in the band above
+            % the images (their designed positions assume a 658 px tall
+            % window)
+            top_controls = [app.TrackingLampLabel, app.TrackingLamp, ...
+                app.InstructionTextAreaLabel, app.InstructionTextArea, ...
+                app.ReferenceSignalButton, app.SaveSignalButton, app.NeuronposButton];
+            for c = top_controls
+                c.Position(2) = c.Position(2) + fig_h - 658;
+            end
             app.handles.image_width=width;
             app.handles.image_height=height;
             app.handles.image_depth=app.handles.iend-app.handles.istart+1;

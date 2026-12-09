@@ -126,22 +126,8 @@ toc;
 %% CHOOSE ONE OF THE THREE METHODS OF BACKGROUND SUBTRACTION
 % Each of the next three sections writes the background-subtracted green
 % channel to image_stacks{3}. Run only one of them; the analysis in the
-% paper uses the third, "Remove background (MAIN)".
-%% Remove background
-% Using minimum intensity for each pixel in stack
-min_frame = zeros(frames_hight,frames_width);
-for i=1:frames_hight
-    for j=1:frames_width
-        min_frame(i,j) = min(image_stacks{2}(i,j,:));
-    end
-end
-image_stacks{3} = image_stacks{2}-uint8(min_frame);
-%% Remove background
-% Using minimum intensity frame from the stack: the time point with the
-% lowest total green intensity is subtracted from every frame
-total_intensity=permute(sum(image_stacks{2},[1 2]),[3 2 1]);
-[~,I]=min(total_intensity);
-image_stacks{3} = image_stacks{2}-image_stacks{2}(:,:,I);
+% paper uses the first, "Remove background (MAIN)". The other two are
+% alternatives.
 %% Remove background (MAIN)
 % Using premade background
 % background_100Hz.mat is a background image of the green channel for
@@ -155,6 +141,21 @@ x=sum(background(1:frames_depth,234:254),"all");
 x2=sum(image_stacks{2}(1:frames_depth,234:254,1),"all");
 background = background*(x2/x);
 image_stacks{3} = image_stacks{2}-background;
+%% Remove background (alternative 1)
+% Using minimum intensity for each pixel in stack
+min_frame = zeros(frames_hight,frames_width);
+for i=1:frames_hight
+    for j=1:frames_width
+        min_frame(i,j) = min(image_stacks{2}(i,j,:));
+    end
+end
+image_stacks{3} = image_stacks{2}-uint8(min_frame);
+%% Remove background (alternative 2)
+% Using minimum intensity frame from the stack: the time point with the
+% lowest total green intensity is subtracted from every frame
+total_intensity=permute(sum(image_stacks{2},[1 2]),[3 2 1]);
+[~,I]=min(total_intensity);
+image_stacks{3} = image_stacks{2}-image_stacks{2}(:,:,I);
 %% Run proof reading
 % image_stacks{1} - red channel
 % image_stacks{2} - green channel
