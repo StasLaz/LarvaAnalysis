@@ -13,8 +13,8 @@
 %   6. Split into temp_increase, const_temp, temp_decrease
 %                                 - heating / plateau / cooling values, box plots
 %   7. Plot figures for paper     - traces and mean +- SEM for the paper figure
-% Needs bleaching_correction_from_files.m, shadedErrorBar.m and
-% shadedErrorBarColor.m from the signal_processing folder.
+% Needs bleaching_correction_from_files.m and plotMeanBand.m from the
+% signal_processing folder.
 clear
 % Plot color for the box plots and the paper figure (one per genotype)
 % myColor = [106/255, 86/255, 164/255]; % TrpA1-C;Trpa1ins color of the plot 
@@ -26,8 +26,7 @@ clear
 %               script open here. Edit it to match your computer and run this
 %               section first. The signal_processing folder of the repository
 %               must be on the MATLAB path (it holds
-%               bleaching_correction_from_files.m, shadedErrorBar.m and
-%               shadedErrorBarColor.m).
+%               bleaching_correction_from_files.m and plotMeanBand.m).
 data_folder = 'C:\path\to\h5_recordings';
 %% Script to choose the signal and make files with that signal only
 % For each selected _data.csv file, plot the temperature and all neurons, and
@@ -309,7 +308,7 @@ iii=find(rowsWithMissing);
 Tsync(iii,:) =[];
 Avg = mean(Tsync{:,2:2:end},2,'omitnan');
 Err = std(Tsync{:,2:2:end},[],2,'omitnan')/sqrt(size(Tsync{:,2:2:end},2));
-shadedErrorBar(seconds(Tsync.Time),Avg,Err,'g',0,0)
+plotMeanBand(seconds(Tsync.Time),Avg,Err,'g');
 legend(FileNames,'Visible','on','Interpreter','none','Position',[0.63,0.8,0.36,0.13])
 hold off;
 
@@ -521,7 +520,7 @@ iii=find(rowsWithMissing);
 Tsync(iii,:) =[];
 Avg = mean(Tsync{:,2:2:end},2,'omitnan');
 Err = std(Tsync{:,2:2:end},[],2,'omitnan')/sqrt(size(Tsync{:,2:2:end},2));
-shadedErrorBarColor(seconds(Tsync.Time),Avg,Err,myColor);
+plotMeanBand(seconds(Tsync.Time),Avg,Err,myColor,'transparent');
 
 hold off;
 

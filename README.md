@@ -35,8 +35,7 @@ signal_processing/
                                        cuts single ramps, computes ΔF/F₀ and makes
                                        the summary and paper figures
     bleaching_correction_from_files.m  Bleaching correction (called by the script above)
-    shadedErrorBar.m                   Line plot with a shaded error band (mean ± SEM)
-    shadedErrorBarColor.m              Same, with the band in the line's color
+    plotMeanBand.m                     Mean trace with a shaded ± SEM band
 behavior/
     analyze_turns.m                    Turning of larvae during temperature oscillations,
                                        from MAGAT Analyzer tracks
@@ -47,10 +46,6 @@ behavior/
 - MATLAB (developed with R2025b)
 - Image Processing Toolbox (`imwarp`, `imshowpair`, `drawcircle`, `imreconstruct`, `bwpropfilt`, ...)
 - Parallel Computing Toolbox (optional; `parfor` runs serially without it)
-
-`shadedErrorBar.m` and `shadedErrorBarColor.m` are modified versions of
-[shadedErrorBar](https://www.mathworks.com/matlabcentral/fileexchange/26311-raacampbell-shadederrorbar)
-by Rob Campbell (MATLAB File Exchange), included for convenience.
 
 Two calibration files in `signal_extraction/` are also needed. Their folder is set
 by `calibration_folder` at the top of `calcium_imaging.m`:
@@ -154,7 +149,7 @@ MATLAB path first.
 `behavior/analyze_turns.m` analyzes larval turning in response to temperature
 oscillations. It needs the MAGAT Analyzer package (Gershow et al., *Nature
 Methods* 2012), which segments each track into runs and reorientations, and
-`shadedErrorBar.m` from `signal_processing/` on the MATLAB path. Set
+`plotMeanBand.m` from `signal_processing/` on the MATLAB path. Set
 `magat_folder` and `data_folder` at the top of the script, then run it section
 by section:
 
@@ -208,7 +203,3 @@ TODO: Zenodo DOI for this code release.
 ## License
 
 This code is released under the MIT License; see [`LICENSE`](LICENSE).
-
-`signal_processing/shadedErrorBar.m` and `signal_processing/shadedErrorBarColor.m`
-are modified versions of Rob Campbell's File Exchange code and remain under the
-terms of their original license.
