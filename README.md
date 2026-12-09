@@ -24,8 +24,8 @@ signal_extraction/
     calcium_imaging.m                  Main script: loads an .h5 recording, builds
                                        max-intensity projections, subtracts background,
                                        and launches the tracking app
-    Calcium_Single_Neuron.mlapp        App Designer GUI: neuron tracking, proofreading
-                                       and per-neuron signal extraction
+    Calcium_Single_Neuron.m            Tracking app (exported from App Designer): neuron
+                                       tracking, proofreading and per-neuron signal extraction
     stack2movie.m                      Writes an image stack to a video (used by the
                                        app's "Make Stable Movie" menu)
     background_100Hz.mat               Green-channel background image for 100 Hz imaging

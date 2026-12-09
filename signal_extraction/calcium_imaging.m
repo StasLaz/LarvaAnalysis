@@ -26,7 +26,7 @@ close all
 % your computer, and run this section first: later sections use these
 % variables.
 %
-% code_folder        - folder with this script, Calcium_Single_Neuron.mlapp
+% code_folder        - folder with this script, Calcium_Single_Neuron.m
 %                      and stack2movie.m (the signal_extraction folder of the
 %                      repository). The script changes into it so that MATLAB
 %                      finds the app.
