@@ -198,8 +198,6 @@ If you use this code, please cite:
 
 GitHub's "Cite this repository" button (from `CITATION.cff`) gives the same reference.
 
-TODO: Zenodo DOI for this code release.
-
 ## License
 
 This code is released under the MIT License; see [`LICENSE`](LICENSE).
