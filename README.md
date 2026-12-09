@@ -24,8 +24,8 @@ signal_extraction/
     calcium_imaging.m                  Main script: loads an .h5 recording, builds
                                        max-intensity projections, subtracts background,
                                        and launches the tracking app
-    Calcium_Single_Neuron.mlapp        App Designer GUI: neuron tracking, proofreading
-                                       and per-neuron signal extraction
+    Calcium_Single_Neuron.m            Tracking app (exported from App Designer): neuron
+                                       tracking, proofreading and per-neuron signal extraction
     stack2movie.m                      Writes an image stack to a video (used by the
                                        app's "Make Stable Movie" menu)
     background_100Hz.mat               Green-channel background image for 100 Hz imaging
@@ -180,13 +180,19 @@ by section:
    - Heating: if turning peaks after the first 7.5 s, the change is the peak
      minus the lowest value before it; otherwise turning only decreases, and the
      change is the minimum minus the first value.
-   - Cooling: if the minimum is not in the last 2.5 s, the change is the largest
-     difference between the first value, the minimum and the highest value after
-     the minimum; otherwise it is the minimum minus the first value.
+   - Cooling: measured the same way as heating, so the change is the first
+     increase in turning even if turning decreases again later.
 
-   Saves box plots (one point per track) and bar plots (mean ± SEM) as `.fig`
-   files, and the values as `maxDiff_heatInterval_<...>.txt` and
+   Saves a box plot (one point per track) as a `.fig` file, and the values as `maxDiff_heatInterval_<...>.txt` and
    `maxDiff_coolInterval_<...>.txt`.
+7. **Turning at specific time points**: for each track, the mean turning
+   fraction in windows of ±11 frames (±2.75 s) around 17 s (warming), 34 s
+   (peak), 48 s (cooling) and 4 s (trough) of the cycle. Change during heating =
+   warming − trough; change during cooling = cooling − peak; state term =
+   peak − trough. Saves a box plot and the values as
+   `turning_heating/cooling/peak/trough_average_point_<...>.txt`,
+   `change_turning_heating/cooling_average_point_<...>.txt` and
+   `state_term_average_point_<...>.txt`.
 
 
 
