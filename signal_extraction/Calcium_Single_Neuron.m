@@ -1,4 +1,42 @@
 classdef Calcium_Single_Neuron < matlab.apps.AppBase
+    % Calcium_Single_Neuron  Track one neuron at a time through a recording
+    % and measure its calcium (GCaMP) signal.
+    %
+    % Started from signal_extraction/calcium_imaging.m ("Run proof reading"):
+    %   Calcium_Single_Neuron(filename, {tracking_stack, signal_stack}, ...
+    %       transformation, description, first_frame, last_frame, ...
+    %       frame_times, use_DoG)
+    %   filename        - path of the .h5 recording; frame times are read
+    %                     from its /time dataset
+    %   tracking_stack  - height x width x time image the neuron is tracked
+    %                     on (red channel registered to green); left panel
+    %   signal_stack    - height x width x time image the signal is measured
+    %                     on (background-subtracted green); right panel
+    %   transformation  - per-frame transforms for tracking; [] = not used
+    %   description     - text used as the window title
+    %   first_frame, last_frame - frame range to analyze
+    %   frame_times     - used only if the .h5 file has no /time dataset
+    %   use_DoG         - 1: track on a difference-of-Gaussians filtered copy
+    %                     of tracking_stack; 0: track on it directly
+    %   An optional 9th argument gives neuron positions from an earlier
+    %   session; those frames are then treated as already proofread.
+    %
+    % For each neuron (right-click on the window opens the Track and Plot
+    % menus; the menu bar holds Menu > Plot and Make Stable Movie):
+    %   1. Track > Tracking: drag a circle around the neuron on the left
+    %      image. The neuron is then followed through all later frames.
+    %   2. Check the tracking with the slider. Clicking on the left image
+    %      moves the neuron to the clicked point in that frame. Clicking on
+    %      the right image shifts the measuring circle relative to the
+    %      tracked position, for all frames.
+    %   3. Menu > Plot > Total Intensity GCaMP: measures the signal in every
+    %      frame (figure 1000; workspace variable "signal").
+    %   4. Menu > Plot > Ratio (use after total): plots (F - min F)/min F
+    %      (figure 1001), draws the ROI on figure 1010 and moves on to the
+    %      next neuron color.
+    %   5. Save Signal adds the trace as a new column of the workspace
+    %      variable "signals"; Reference Signal stores it as "Reference"
+    %      (a non-responding neuron used as reference).
 
     % Properties that correspond to app components
     properties (Access = public)
@@ -37,24 +75,33 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
 
     properties (Access = private)
-        handles % Description
-        roi % Description
-        signal % Description
+        handles % State shared by the callbacks: image stacks, neuron positions, settings and results
+        roi % Circle drawn by the user to start tracking (deleted after use)
+        signal % File name of the recording and the name used in plot titles
     end
 
     methods (Access = private)
 
         function post_position = UpdateNeuronPosition(app,img,pre_position,radius,threshold)
-            % Function to track neuron position. Uses Search radius specified
-            % in the menu to find brightest blob
+            % Find the neuron in frame img, starting from its position in the
+            % previous frame (pre_position, [x y]).
+            % radius    - 0 keeps the neuron in place (stationary neurons);
+            %             any other value enables tracking. The value itself
+            %             does not limit the search area.
+            % threshold - pixels below this percentage of the display range
+            %             (LUT) are ignored
+            % Returns the centroid of the bright blob nearest to pre_position,
+            % or pre_position if no blob is found.
             if radius ==0
                 post_position = pre_position;
 
             else
-                
+                % Scale the image to the display range and drop dim pixels
                 imagescale = img-app.handles.low;
                 imagescale=imagescale*(255/app.handles.high);
                 imagescale(imagescale<255/100*threshold)=0;
+                % Opening by reconstruction, then regional maxima: candidate
+                % neuron centers
                 se = strel('disk',1);
                 Ie = imerode(imagescale,se);
                 Iobr = imreconstruct(Ie,imagescale);
@@ -62,13 +109,14 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
                 fgm = imregionalmax(Iobrd);
 
 
-                % Use size limitation of radius of the roi to find objects
+                % Keep blobs between 3 px and the ROI diameter long
                 cc = bwpropfilt(fgm,'MajorAxisLength',[3 2*app.handles.r(1)],8);
                 stats = regionprops(cc,'Centroid');
                 Centroids=cat(1,stats.Centroid);
                 if isempty(Centroids)
                     post_position = pre_position;
                 else
+                    % Take the blob closest to the previous position
                     [~,idx]=min(sum((Centroids-repmat(pre_position,size(Centroids,1),1)).^2,2));
                     post_position=Centroids(idx,:); %update neuron positions
                 end
@@ -79,34 +127,30 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
 
         function mean_F = CalculateIntensity(app,F)
-            % Function to calculate intensity of 90% of pixels in the ROI
-            % uses minimal values from roi
+            % Signal of one ROI in one frame. F holds the intensities of the
+            % pixels inside the ROI. Returns the mean of the brightest 10% of
+            % the pixels, or of the brightest 50% if the ROI has fewer than
+            % 100 pixels.
+            % baseline_F and output_F (from n = 0.90) are computed but not
+            % used in the result.
             n=0.90;
             F_sorted=sort(F,'descend');
-            % weakest 10% of the pixels
+            % mean of the dimmest 90% of the pixels (not used)
             baseline_F=mean(F_sorted(end-floor(n*length(F)):end));
-            % 
             output_F= sum(F_sorted(1:floor((1-n)*length(F)))-baseline_F);
             if size(F)<100
-                % Get total intensity of brightest half of the pixels
+                % Mean intensity of the brightest half of the pixels
                 mean_F = sum(F_sorted(1:floor(length(F)/2)))/floor(length(F)/2);
             else
-                % Get total intensity of brightest 10% of the pixels
+                % Mean intensity of the brightest 10% of the pixels
                 mean_F = sum(F_sorted(1:floor(length(F)/10)))/floor(length(F)/10);
             end
-            
-            
-            % if size(F)<100
-            %     % Get total intensity of brightest half of the pixels
-            %     mean_F = sum(F_sorted(1:floor(length(F)/2)));
-            % else
-            %     % Get total intensity of brightest 10% of the pixels
-            %     mean_F = sum(F_sorted(1:floor(length(F)/10)));
-            % end
             
         end
 
         function c_mask = CircleMask(app,ix,iy,cx,cy,r)
+            % Logical iy x ix mask that is true inside the circle of radius r
+            % centered at (cx, cy)
             [x,y]=meshgrid(-(cx-1):(ix-cx),-(cy-1):(iy-cy));
             c_mask=((x.^2+y.^2)<=r^2);
 
@@ -119,20 +163,17 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Code that executes after component creation
         function startupFcn(app, varargin)
-            % Choose default command line output for proof_reading
+            % Inputs are described in the class help at the top.
             % filename of hdf5
             app.signal.filename = varargin{1};                          
             % max intensity stacks of red and green channel
             image_stacks = varargin{2};                                 
             % Default threshold for neurons intensity (% of max)
             app.handles.tracking_threshold=10;
-            % use difference of gaussians to filter red channel
-            % gausian1=fspecial('gaussian',15,6);
-            % gausian2=fspecial('gaussian',15,7);
+            % Difference-of-Gaussians filter (10 x 10 px kernels, sigma 6
+            % and 7) for the tracking image; it enhances neuron-sized blobs
             gausian1=fspecial('gaussian',10,6);
             gausian2=fspecial('gaussian',10,7);
-            % gausian1=fspecial('gaussian',7,6);
-            % gausian2=fspecial('gaussian',7,7);
             dog=gausian1-gausian2;
             dogFilterStack = uint8(zeros(size(image_stacks{1})));
             for i=varargin{5}:varargin{6}
@@ -171,9 +212,9 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
                 0.4660 0.6740 0.1880;0.3010 0.7450 0.9330;0.6350 0.0780 0.1840;0 0.4470 0.7410;0.8500 0.3250 0.0980;0.9290 0.6940 0.1250;0.4940 0.1840 0.5560];
             app.handles.x_shift=0;
             app.handles.y_shift=0;
-            % Get frame dimesnions
+            % Get frame dimensions
             [height,width,sections]=size(app.handles.img_stack1);
-            % Build app figures
+            % Size the window and the two image panels to the frame size
             app.UIFigure.Position = [400 200 width*2+50 height+200];
             app.UIAxes.Position = [20 50 width height];
             app.UIAxes_2.Position = [width+30 50 width height];
@@ -183,7 +224,9 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
             app.handles.image_height=height;
             app.handles.image_depth=app.handles.iend-app.handles.istart+1;
             app.handles.sections=sections;
-            %initialize neuronal position;
+            % Initialize neuron positions: one cell per frame. Frames with
+            % positions from an earlier session are marked as proofread, and
+            % tracking stops when it reaches them.
             if length(varargin)==9
                 app.handles.neuronal_position=varargin{9};
                 app.handles.isproofread=ones(app.handles.image_depth,1);
@@ -193,13 +236,15 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
             end
             % Set up the parameters for the app
             app.TrackingLamp.Color = 'green';
-            % Default low and high LUT
+            % Default low and high LUT (display range; also used to scale
+            % the tracking threshold)
             app.handles.low=0;
             app.handles.high=200;
 
-            % Default radius for searching moving neurons. Keep 0 for stationary
+            % Search radius: 0 keeps the neuron in place (stationary neurons);
+            % any other value enables tracking (see UpdateNeuronPosition)
             app.handles.search_radius = 5;
-            % Plot images
+            % Show the first frame: tracking image left, signal image right
             img1=imagesc(app.UIAxes,app.handles.img_stack1(:,:,app.handles.istart),[app.handles.low app.handles.high]);
             set(img1,"HitTest","off");
             img2=imagesc(app.UIAxes_2,app.handles.img_stack2(:,:,app.handles.istart),[app.handles.low app.handles.high]);
@@ -208,6 +253,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
             colormap(app.UIAxes_2,gray);
             title(app.UIAxes,app.handles.filename)
 
+            % Results and slider setup
             app.handles.signal=[];
             app.handles.normalized_signal=[];
             app.handles.ratio=[];
@@ -221,6 +267,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: LUTMenu
         function LUTMenuSelected(app, event)
+            % Set the display range (low, high) of both panels and redraw
             answer = inputdlg({'low','high'}, 'Cancel to clear previous', 1, ...
                 {num2str(app.handles.low),num2str(app.handles.high)});
             app.handles.low=str2double(answer{1});
@@ -240,6 +287,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: TresholdMenu
         function TresholdMenuSelected(app, event)
+            % Set the tracking threshold (% of the display range)
             answer = inputdlg({'tracking threshold (% of max)'}, 'Cancel to clear previous', 1, ...
                 {num2str(app.handles.tracking_threshold)});
 
@@ -248,6 +296,8 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Value changed function: Slider
         function SliderValueChanged(app, event)
+            % Show the selected frame and the neuron's circle in it (left:
+            % tracked position; right: position plus the measuring shift)
             app.Slider.Value = floor(app.Slider.Value);
             app.handles.frame_number = app.Slider.Value;
             app.Spinner.Value = app.Slider.Value;
@@ -280,6 +330,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Value changed function: Spinner
         function SpinnerValueChanged(app, event)
+            % Same as SliderValueChanged, for the frame number box
             app.handles.frame_number = app.Spinner.Value;
             app.Slider.Value = app.Spinner.Value;
             hold(app.UIAxes,"on");
@@ -310,6 +361,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: SearchMenu
         function SearchMenuSelected(app, event)
+            % Set the search radius (0 = do not track)
             answer = inputdlg({'search radius'}, 'Cancel to clear previous', 1, {num2str(app.handles.search_radius)});
 
             app.handles.search_radius=str2double(answer{1});
@@ -317,8 +369,10 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: TrackingMenu
         function TrackingMenuSelected(app, event)
-            % Draw ROI and track neuron position for the first frame if it hasn't been done or
-            % you at the first frame
+            % On the first frame (or if no neuron was chosen yet), the user
+            % drags a circle around the neuron; its center and radius define
+            % the ROI. The neuron is then tracked from the current frame to
+            % the last one, stopping at the first frame already proofread.
             app.InstructionTextArea.Value = 'drag a circle on the left image';
             if isempty(app.handles.neuronal_position{1,1})||(app.handles.frame_number==1)
 
@@ -342,7 +396,10 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
             end
 
             
-            % Track neuron positions for the rest of frames.
+            % Track neuron positions for the rest of frames. Without
+            % transforms, UpdateNeuronPosition finds the neuron near its
+            % previous position; with transforms, the previous position is
+            % mapped forward with them.
             iend = app.handles.image_depth;
             for j=app.handles.frame_number+1:iend
                 app.TrackingLamp.Color = 'red';
@@ -373,6 +430,8 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Button down function: UIAxes
         function UIAxesButtonDown(app, event)
+            % Click on the left image: move the neuron to the clicked point
+            % in the current frame (manual correction of the tracking)
             x=event.IntersectionPoint(1);
             y=event.IntersectionPoint(2);
             d_min=app.handles.image_height;
@@ -402,6 +461,9 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Button down function: UIAxes_2
         function UIAxes_2ButtonDown(app, event)
+            % Click on the right image: set the shift (x_shift, y_shift)
+            % between the tracked position and the point where the signal
+            % is measured. The shift applies to all frames.
             x=event.IntersectionPoint(1);
             y=event.IntersectionPoint(2);
             d_min=app.handles.image_height;
@@ -426,6 +488,9 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: TotalIntensityredMenu
         function TotalIntensityredMenuSelected(app, event)
+            % Signal of the tracking (red) image inside the ROI in every
+            % frame, at the tracked position. Plotted in figure 999 and
+            % sent to the workspace as "Red".
             if ~isempty(app.handles.neuronal_position{app.handles.iend,1})
 
                 GC=zeros(app.handles.iend,1);
@@ -457,6 +522,10 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: TotalIntensityGCaMPMenu
         function TotalIntensityGCaMPMenuSelected(app, event)
+            % Signal of the GCaMP (green) image inside the ROI in every
+            % frame, at the tracked position plus the measuring shift
+            % (CalculateIntensity). Plotted in figure 1000 and sent to the
+            % workspace as "signal".
             if ~isempty(app.handles.neuronal_position{app.handles.iend,1})
 
                 GC=zeros(app.handles.iend,1);
@@ -477,7 +546,6 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
                 hold on
 
 
-                %                     plot(app.handles.image_times,app.handles.total_intensity{k},'Color',color(k,:));
                 plot(app.handles.total_intensity{1},'Color', app.handles.colorset(app.handles.neuron_number,:));
                 
                 
@@ -489,6 +557,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: SaveMenu
         function SaveMenuSelected(app, event)
+            % Save the app's workspace (positions, settings, results) to a .mat file
             [fn, savepathname]= uiputfile('*.mat', 'choose file to save', strcat(app.handles.filename, '_',num2str(app.handles.istart),'-',num2str(app.handles.iend),'.mat'));
             if length(fn) > 1
                 fnamemat = strcat(savepathname,fn);
@@ -498,11 +567,15 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: CloseMenu
         function CloseMenuSelected(app, event)
+            % Note: this deletes a new empty uifigure, not the app window
             delete(uifigure)
         end
 
         % Menu selected function: RatiouseaftertotalMenu
         function RatiouseaftertotalMenuSelected(app, event)
+            % For display: plot (F - min F)/min F of the last measured signal
+            % (figure 1001), draw the ROI on the first frame (figure 1010)
+            % and move on to the next neuron color
 
             if ~isempty(app.handles.total_intensity)
                 
@@ -518,13 +591,15 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
                     'EdgeColor',app.handles.colorset(app.handles.neuron_number,:));
                 hold off
                 app.handles.neuron_number = app.handles.neuron_number+1;
-%                     plot(ratio);
                 title('GCaMP Ratio')
             end
         end
 
         % Menu selected function: SignalMenu
         function SignalMenuSelected(app, event)
+            % Check the tracking settings: show the blobs the tracker would
+            % use in the current frame (after the size filter, then all
+            % regional maxima), overlaid on the tracking image
             figure;
             img=app.handles.img_stack1(:,:,app.handles.frame_number);
             imagescale = img-app.handles.low;
@@ -542,6 +617,10 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Menu selected function: Signal_temperatureMenu
         function Signal_temperatureMenuSelected(app, event)
+            % Figure 1002: stage temperature (sensor 1; readings below 10 degC
+            % treated as glitches) above (F - min F)/min F of the last
+            % measured signal. Left-click on the plot to add time ticks;
+            % right-click to finish.
             figure(1002);
             hold on
             [~,app.signal.name]=fileparts(app.signal.filename);
@@ -583,11 +662,17 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Button pushed function: ReferenceSignalButton
         function ReferenceSignalButtonPushed(app, event)
+            % Store the last measured signal as the reference neuron
             assignin("base","Reference",app.handles.total_intensity{1})
         end
 
         % Menu selected function: MakeStableMovieMenu
         function MakeStableMovieMenuSelected(app, event)
+            % Make a movie of a region that moves with the tracked neuron,
+            % so the neuron stays still in the movie (stack2movie). The
+            % user drags a rectangle on the first frame. Also shows the
+            % per-pixel standard deviation over time of that region (figure
+            % 1003).
             app.InstructionTextArea.Value = 'drag a rectangle on the left image around the neurons you want to make a video of';
             ROI = drawrectangle(app.UIAxes);
             inset = app.handles.img_stack2(round(ROI.Position(2)):round(ROI.Position(2)+ROI.Position(4)),...
@@ -600,7 +685,10 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
             XL_image = uint8(zeros(app.handles.image_height*3,app.handles.image_width*3));
             warning('off','all')
             for i=app.handles.istart+1:app.handles.iend
+                % Frame placed in the middle of a 3x larger black canvas, so
+                % the moving region can extend past the frame edges
                 XL_image(app.handles.image_height+1:app.handles.image_height*2,app.handles.image_width+1:app.handles.image_width*2) = app.handles.img_stack2(:,:,i);
+                % Region follows the neuron's tracked position
                 inset_width(i,:) = app.handles.neuronal_position{i}(1)-width_shift;
                 inset_height(i,:) = app.handles.neuronal_position{i}(2)-height_shift;
                 
@@ -625,6 +713,7 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Button pushed function: SaveSignalButton
         function SaveSignalButtonPushed(app, event)
+            % Add the last measured signal as a new column of "signals"
             app.handles.signal(:,app.handles.signal_number) = app.handles.total_intensity{1};
             assignin("base","signals",app.handles.signal)
             app.handles.signal_number = app.handles.signal_number+1;
@@ -634,6 +723,10 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
 
         % Button pushed function: NeuronposButton
         function NeuronposButtonPushed(app, event)
+            % Check the z range: for each frame, read the full volume from
+            % the .h5 file, take the green channel in a box around the
+            % neuron and show its maximum at every z-plane over time
+            % (z x time image). Uses "filename" from the base workspace.
             app.TrackingLamp.Color = 'red';
             filename = evalin('base', 'filename');
             frames_num=double(h5readatt(filename,'/','T'));
@@ -658,6 +751,8 @@ classdef Calcium_Single_Neuron < matlab.apps.AppBase
     methods (Access = private)
 
         % Create UIFigure and components
+        % (generated by App Designer; startupFcn resizes the window, image
+        % panels, slider and spinner to the frame size)
         function createComponents(app)
 
             % Create UIFigure and hide until all components are created
