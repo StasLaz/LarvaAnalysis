@@ -72,7 +72,6 @@ Each recording is one HDF5 file containing:
 | Root attributes `T`, `C`, `W`, `H`, `D` | Number of frames, channels, width, height, depth |
 | Root attribute `description` | Free-text description of the experiment |
 
-TODO: where the raw data is deposited (e.g., Zenodo/DANDI DOI).
 
 ## Usage: signal extraction
 
