@@ -207,4 +207,8 @@ TODO: Zenodo DOI for this code release.
 
 ## License
 
-TODO
+This code is released under the MIT License; see [`LICENSE`](LICENSE).
+
+`signal_processing/shadedErrorBar.m` and `signal_processing/shadedErrorBarColor.m`
+are modified versions of Rob Campbell's File Exchange code and remain under the
+terms of their original license.
