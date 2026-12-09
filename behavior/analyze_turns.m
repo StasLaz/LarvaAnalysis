@@ -5,7 +5,7 @@
 %                it and adds its utility functions to the path.
 % data_folder  - folder with the behavior experiments. The file dialog opens
 %                here.
-% shadedErrorBar.m (in the signal_processing folder of this repository) must
+% shadedBand.m (in the signal_processing folder of this repository) must
 % also be on the MATLAB path.
 magat_folder = 'C:\path\to\MAGATAnalyzer';
 data_folder = 'C:\path\to\behavior_experiments';
@@ -235,7 +235,7 @@ end
 meanTrace = mean(allSeries, 2, 'omitnan');
 semTrace  = std(allSeries, 0, 2, 'omitnan')/sqrt(length(validCells));
 figure;
-shadedErrorBar([0.25:0.25:length(allSeries)/4],meanTrace,semTrace,'r',0,0);
+shadedBand([0.25:0.25:length(allSeries)/4],meanTrace,semTrace,'r',0,0);
 % put all larvae into one matrix with columns for larva
 binned_avg = binned_avg';
 total = cat(2, binned_avg{:});
@@ -259,7 +259,7 @@ f28=figure(28);
 set(gcf,'color','white')
 set(gca,'FontSize',14)
 hold on
-shadedErrorBar([0.25:0.25:120],[mean_total_larvae_turning,mean_total_larvae_turning],...
+shadedBand([0.25:0.25:120],[mean_total_larvae_turning,mean_total_larvae_turning],...
     [SEM_total_larvae_turning;SEM_total_larvae_turning],'r',0,0);
 xlabel('Time(s)')
 ylabel('Fraction of larvae turning')

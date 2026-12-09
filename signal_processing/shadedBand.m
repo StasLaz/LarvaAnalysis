@@ -1,59 +1,51 @@
-function varargout=shadedErrorBar(x,y,errBar,lineProps,transparent,addition)
-% function H=shadedErrorBar(x,y,errBar,lineProps,transparent)
+function varargout=shadedBand(x,y,errBar,lineProps,transparent,addition)
+% shadedBand  Line plot with a shaded error band (used for mean +- SEM).
+%
+% H = shadedBand(x, y, errBar, lineProps, transparent, addition)
+%
+% Modified version of shadedErrorBar by Rob Campbell (2009), MATLAB Central
+% File Exchange:
+% https://www.mathworks.com/matlabcentral/fileexchange/26311-raacampbell-shadederrorbar
+% The plotting method and the x, y, errBar, lineProps and transparent inputs
+% are from the original; please credit it if you reuse this function.
+%
+% Changes from the original
+% - New required input "addition" that sets the opacity of the line and of
+%   the band (see below).
+% - The main line is drawn 4 px wide.
+% - The main line and the band edges are drawn with the opacity set by
+%   "addition".
+%
+% Inputs
+% x           - vector of x values (can be empty: 1:length(y) is used)
+% y           - vector of y values, or a matrix of n observations by m
+%               cases where m = length(x)
+% errBar      - vector: symmetric band; 2 x length(x): row 1 upper and
+%               row 2 lower distance from y; or a cell array of two
+%               function handles {@line_statistic, @band_statistic}
+%               applied to the matrix y
+% lineProps   - line style, e.g. 'r' or {'-or','markerfacecolor',[1 .2 .2]}
+%               (default '-k')
+% transparent - 1: transparent band (needs the OpenGL renderer, so saved
+%               .eps files are raster); 0: solid, lighter band (default 0)
+% addition    - 0: opaque line, band 25% saturation; any other value:
+%               line and edges 30% opaque, band 10% saturation (for
+%               overlaying several bands)
+%
+% Output
+% H - structure of handles: H.mainLine, H.patch, H.edge
+%
+% Example
+% y = randn(30,80); x = 1:size(y,2);
+% shadedBand(x, mean(y,1), std(y)/sqrt(size(y,1)), 'r', 0, 0);
+
+% Opacity settings chosen by "addition": [band saturation, line opacity]
 if addition == 0
     A = [0.25,1];
 else
     A = [0.1,0.3];
 end
 
-%
-% Purpose 
-% Makes a 2-d line plot with a pretty shaded error bar made
-% using patch. Error bar color is chosen automatically.
-%
-% Inputs
-% x - vector of x values [optional, can be left empty]
-% y - vector of y values or a matrix of n observations by m cases
-%     where m has length(x);
-% errBar - if a vector we draw symmetric errorbars. If it has a size
-%          of [2,length(x)] then we draw asymmetric error bars with
-%          row 1 being the upper bar and row 2 being the lower bar
-%          (with respect to y). ** alternatively ** errBar can be a
-%          cellArray of two function handles. The first defines which
-%          statistic the line should be and the second defines the
-%          error bar.
-% lineProps - [optional,'-k' by default] defines the properties of
-%             the data line. e.g.:    
-%             'or-', or {'-or','markerfacecolor',[1,0.2,0.2]}
-% transparent - [optional, 0 by default] if ==1 the shaded error
-%               bar is made transparent, which forces the renderer
-%               to be openGl. However, if this is saved as .eps the
-%               resulting file will contain a raster not a vector
-%               image. 
-%
-% Outputs
-% H - a structure of handles to the generated plot objects.     
-%
-%
-% Examples
-% y=randn(30,80); x=1:size(y,2);
-% shadedErrorBar(x,mean(y,1),std(y),'g');
-% shadedErrorBar(x,y,{@median,@std},{'r-o','markerfacecolor','r'});    
-% shadedErrorBar([],y,{@median,@std},{'r-o','markerfacecolor','r'});    
-%
-% Overlay two transparent lines
-% y=randn(30,80)*10; x=(1:size(y,2))-40;
-% shadedErrorBar(x,y,{@mean,@std},'-r',1); 
-% hold on
-% y=ones(30,1)*x; y=y+0.06*y.^2+randn(size(y))*10;
-% shadedErrorBar(x,y,{@mean,@std},'-b',1); 
-% hold off
-%
-%
-% Rob Campbell - November 2009
-
-
-    
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%    
 % Error checking    
 narginchk(3,6)

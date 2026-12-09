@@ -1,51 +1,46 @@
-function varargout=shadedErrorBarColor(x,y,errBar,lineProps,transparent,addition,bandAlpha)
-% function H=shadedErrorBarColor(x,y,errBar,lineProps,transparent,addition,bandAlpha)
+function varargout=shadedBandColor(x,y,errBar,lineProps,transparent,addition,bandAlpha)
+% shadedBandColor  Line plot with a shaded error band in the line's color
+% (used for mean +- SEM in the paper figure).
 %
-% Purpose
-% Makes a 2-d line plot with a pretty shaded error bar made
-% using patch. Error bar color is taken from the main line color.
+% H = shadedBandColor(x, y, errBar, lineProps, transparent, addition, bandAlpha)
+%
+% Modified version of shadedErrorBar by Rob Campbell (2009), MATLAB Central
+% File Exchange:
+% https://www.mathworks.com/matlabcentral/fileexchange/26311-raacampbell-shadederrorbar
+% The plotting method and the x, y, errBar, lineProps and transparent inputs
+% are from the original; please credit it if you reuse this function.
+%
+% Changes from the original
+% - lineProps can be an RGB color, e.g. [217 83 25]/255, used for the line
+%   and the band; the default color is [217 83 25]/255.
+% - The band is transparent by default and its opacity is set by
+%   "bandAlpha".
+% - New input "addition" that sets the opacity of the line and band edges.
+% - The main line is drawn 4 px wide.
 %
 % Inputs
-% x - vector of x values [optional, can be left empty]
-% y - vector of y values or a matrix of n observations by m cases
-%     where m has length(x);
-% errBar - if a vector we draw symmetric errorbars. If it has a size
-%          of [2,length(x)] then we draw asymmetric error bars with
-%          row 1 being the upper bar and row 2 being the lower bar
-%          (with respect to y). ** alternatively ** errBar can be a
-%          cellArray of two function handles. The first defines which
-%          statistic the line should be and the second defines the
-%          error bar.
-% lineProps - [optional, '-' in myColor by default] defines the
-%             properties of the data line. e.g.:
-%             'or-', or {'-or','markerfacecolor',[1,0.2,0.2]}
-%             A 1x3 RGB vector is also accepted and used as the
-%             line (and band) color, e.g. [217 83 25]/255.
-% transparent - [optional, 1 by default] if ==1 the shaded error
-%               bar is made transparent, which forces the renderer
-%               to be openGl. However, if this is saved as .eps the
-%               resulting file will contain a raster not a vector
-%               image.
-% addition - [optional, 0 by default] 0: main line/edge alpha = 1,
-%            otherwise main line/edge alpha = 0.3.
-% bandAlpha - [optional, 0.2 by default] opacity of the shaded band
-%             (0 = invisible, 1 = solid).
+% x           - vector of x values (can be empty: 1:length(y) is used)
+% y           - vector of y values, or a matrix of n observations by m
+%               cases where m = length(x)
+% errBar      - vector: symmetric band; 2 x length(x): row 1 upper and
+%               row 2 lower distance from y; or a cell array of two
+%               function handles {@line_statistic, @band_statistic}
+%               applied to the matrix y
+% lineProps   - RGB color, or a line style such as {'-','Color',c}
+%               (default: solid line in [217 83 25]/255)
+% transparent - 1: transparent band (needs the OpenGL renderer, so saved
+%               .eps files are raster); 0: solid, lighter band (default 1)
+% addition    - 0: opaque line and edges (default); any other value: 30%
+%               opaque
+% bandAlpha   - opacity of the band, 0 to 1 (default 0.2)
 %
-% Outputs
-% H - a structure of handles to the generated plot objects.
+% Output
+% H - structure of handles: H.mainLine, H.patch, H.edge
 %
-%
-% Examples
-% myColor = [217/255, 83/255, 25/255];
-% y=randn(30,80); x=1:size(y,2);
-% shadedErrorBarColor(x,mean(y,1),std(y));                      % myColor, 20% band
-% shadedErrorBarColor(x,mean(y,1),std(y),myColor);              % same, explicit
-% shadedErrorBarColor(x,y,{@mean,@std},{'-','Color',myColor});  % via lineProps
-% shadedErrorBarColor(x,y,{@median,@std},{'r-o','markerfacecolor','r'});
-%
-% Rob Campbell - November 2009
-
-
+% Example
+% c = [217 83 25]/255;
+% y = randn(30,80); x = 1:size(y,2);
+% shadedBandColor(x, mean(y,1), std(y)/sqrt(size(y,1)), c);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Error checking
